@@ -1,9 +1,8 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Linq;
 using System.Diagnostics;
 using System.Threading;
-using System.Web.Script.Serialization;
 using ImageMagick;
 namespace FileCompass {
  public sealed class MediaImageRequest {public string Source,Target;public bool Probe;public string OptionsJson;public int Threads=1;}

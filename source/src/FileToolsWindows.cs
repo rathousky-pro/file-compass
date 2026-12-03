@@ -140,7 +140,7 @@ namespace FileCompass
             Closing += delegate { if (cancellation != null) cancellation.Cancel(); };
         }
     }
-    public sealed class BatchRenameWindow : Window
+    public sealed partial class BatchRenameWindow : Window
     {
         internal UndoReceipt[] LastUndoReceipts;
         internal Task PreviewTask { get; private set; }
@@ -235,6 +235,7 @@ namespace FileCompass
             foreach (TextBox input in new[] { name, ext, find, replace, first, step, digits }) input.TextChanged += delegate { update(); };
             foreach (CheckBox check in new[] { regex, sensitive, includeExt, firstOnly }) { check.Checked += delegate { update(); }; check.Unchecked += delegate { update(); }; } casing.SelectionChanged += delegate { update(); };
             Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e) { if (running) { cancel.Cancel(); e.Cancel = true; return; } RenameHistory.Remember(name.Text,find.Text,replace.Text); closed = true; PreviewGeneration++; if (previewCancellation != null) previewCancellation.Cancel(); }; update();
+            InstallRenameLayout(body,inputs,masks,name,ext,casing,tokenPicker,shortcuts,metadataPreset,mediaActions,counterGroup,replacements,presetActions,secondary,buttons);
             Loaded += delegate { name.Focus(); name.SelectAll(); };
         }
     }

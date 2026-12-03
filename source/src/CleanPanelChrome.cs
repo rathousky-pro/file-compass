@@ -32,7 +32,7 @@ namespace FileCompass {
         }
         Button networkDriveButton;bool? cleanChrome;double driveIconSize=10,cleanExtensionWidth=80,cleanAttributesWidth=70;
         internal void RefreshCleanChrome(){
-            bool clean=AppearanceTheme.IsClean;if(cleanChrome==clean)return;cleanChrome=clean;
+            bool clean=AppearanceTheme.IsClean;if(cleanChrome==clean){Highlight(IsActivePanel);return;}cleanChrome=clean;
             if(cleanPaneGrid!=null){cleanPaneGrid.RowDefinitions[4].Height=new GridLength(clean?30:24);}
             BorderThickness=new Thickness(2);CornerRadius=new CornerRadius(7);Padding=new Thickness(5);Background=clean?CompactTheme.WhiteSurface:Brushes.Transparent;
             if(cleanFileFrame!=null){cleanFileFrame.Background=clean?CompactTheme.WhiteSurface:CompactTheme.PanelSurface;cleanFileFrame.BorderThickness=clean?new Thickness(0):new Thickness(1);cleanFileFrame.CornerRadius=new CornerRadius(clean?0:6);}

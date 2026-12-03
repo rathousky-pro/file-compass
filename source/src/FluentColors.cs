@@ -32,7 +32,20 @@ new FluentPalette("silver","Světlá šedá","Neutrální stříbrný rám","#53
   static Color ActionColor(FluentPalette palette){var c=(Color)ColorConverter.ConvertFromString(palette.Accent);while((1.05/(0.2126*Channel(c.R)+0.7152*Channel(c.G)+0.0722*Channel(c.B)+0.05))<4.5)c=Color.FromRgb((byte)(c.R*.95),(byte)(c.G*.95),(byte)(c.B*.95));return c;}
   internal static readonly SolidColorBrush Navigation=new SolidColorBrush((Color)ColorConverter.ConvertFromString(All[0].Navigation));
   internal static readonly SolidColorBrush SectionLine=new SolidColorBrush(SectionColor(All[0]));
+  static readonly ActionColorState titleSurface=new ActionColorState(),titleText=new ActionColorState(),choiceSurface=new ActionColorState(),choiceText=new ActionColorState(),checkSurface=new ActionColorState();
+  internal static readonly SolidColorBrush TitleSurface=LiveBrush(titleSurface),TitleText=LiveBrush(titleText),ChoiceSurface=LiveBrush(choiceSurface),ChoiceText=LiveBrush(choiceText),CheckSurface=LiveBrush(checkSurface);
+  static SolidColorBrush LiveBrush(ActionColorState state){var brush=new SolidColorBrush();System.Windows.Data.BindingOperations.SetBinding(brush,SolidColorBrush.ColorProperty,new System.Windows.Data.Binding("Value"){Source=state});return brush;}
+  static Color Mix(Color a,Color b,double amount){return Color.FromRgb((byte)(a.R*(1-amount)+b.R*amount),(byte)(a.G*(1-amount)+b.G*amount),(byte)(a.B*(1-amount)+b.B*amount));}
   static Color SectionColor(FluentPalette palette){var line=(Color)ColorConverter.ConvertFromString(palette.Line);var ink=(Color)ColorConverter.ConvertFromString(palette.Ink);return Color.FromRgb((byte)((line.R+ink.R)/2),(byte)((line.G+ink.G)/2),(byte)((line.B+ink.B)/2));}
+  internal static void RefreshSectionLine(){
+   SectionLine.Color=AppearanceTheme.IsWhite?Color.FromRgb(224,228,235):SectionColor(Current);
+   var accent=(Color)ColorConverter.ConvertFromString(Current.Accent);
+   titleSurface.Value=AppearanceTheme.IsWhite?Mix(Color.FromRgb(245,246,248),accent,.08):((SolidColorBrush)CompactTheme.PanelSurface).Color;
+   titleText.Value=AppearanceTheme.IsWhite?Mix(Color.FromRgb(30,34,42),accent,.42):((SolidColorBrush)FluentTheme.Text).Color;
+   choiceSurface.Value=AppearanceTheme.IsWhite?ActionAccent.Color:((SolidColorBrush)CompactTheme.ThemeBrush("#E5F1FF")).Color;
+   choiceText.Value=AppearanceTheme.IsWhite?Colors.White:accent;
+   checkSurface.Value=AppearanceTheme.IsWhite?ActionAccent.Color:((SolidColorBrush)CompactTheme.WhiteSurface).Color;
+  }
   internal static string Normalize(string id){foreach(var p in All)if(p.Id==id)return id;return "azure";}
   internal static void Select(string id){foreach(var p in All)if(p.Id==Normalize(id)){Current=p;break;}actionColor.Value=ActionColor(Current);Navigation.Color=(Color)ColorConverter.ConvertFromString(Current.Navigation);SectionLine.Color=SectionColor(Current);AppearanceTheme.Apply(AppearanceTheme.Mode);}
   internal static string Map(string original,string fallback){
@@ -44,7 +57,7 @@ new FluentPalette("silver","Světlá šedá","Neutrální stříbrný rám","#53
     case "#85C5F4":return p.Selection;
     case "#D5D9DF":case "#DCE8F3":case "#EAF2FF":case "#EFF5FF":return p.Frame;
     case "#DDEDFC":case "#E4F0FF":case "#D0E7FA":case "#DCEBFF":return p.Selection;
-    case "#98A5B5":case "#BCC3CD":case "#DDDFE5":case "#79A9DF":case "#89BFE5":case "#C6D8F5":return p.Line;
+    case "#98A5B5":case "#BCC3CD":case "#DDDFE5":case "#AEB4BD":case "#79A9DF":case "#89BFE5":case "#C6D8F5":return p.Line;
     case "#FFFFFF":return "#FFFFFF";
     default:return p.Soft;
    }

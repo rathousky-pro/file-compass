@@ -181,7 +181,7 @@ namespace FileCompass
                                 var acl = new DirectorySecurity(); acl.SetAccessRuleProtection(true, false);
                                 foreach (var sid in new[] { WellKnownSidType.BuiltinAdministratorsSid, WellKnownSidType.LocalSystemSid })
                                     acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-                                Directory.CreateDirectory(stage, acl);
+                                acl.CreateDirectory(stage);
                             }
                             bool restart = false;
                             // Copy and recheck ALL selected packages before changing the system.

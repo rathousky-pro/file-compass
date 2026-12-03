@@ -1,4 +1,4 @@
-using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Threading;using System.Text;using System.Web.Script.Serialization;using DiscUtils;using DiscUtils.Ext;using DiscUtils.Streams;
+using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Diagnostics;using System.Threading;using System.Text;using DiscUtils;using DiscUtils.Ext;using DiscUtils.Streams;
 namespace FileCompass {
  public sealed class ExtVolume {public long Offset,Length;public string Id,Label,Error;public override string ToString(){return Label+(Error==null?"":" · "+Error);}}
  public sealed class ExtEntry {public string Name{get;set;}public string Path{get;set;}public string Kind{get;set;}public long Size{get;set;}public DateTime Modified{get;set;}public bool Directory{get;set;}public bool Readable{get;set;}public bool Parent{get;set;}public long Inode{get;set;}public string DisplaySize{get{return Parent||Directory||!Readable?"":Size.ToString("N0");}}public string DisplayDate{get{return Parent?"":Modified.ToString("yyyy-MM-dd HH:mm");}}}

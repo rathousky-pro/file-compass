@@ -49,17 +49,18 @@ namespace FileCompass
             resources["ComboBoxBorderBrushFocused"] = Accent;
             resources["CheckBoxHeight"] = 16.0;
             resources["CompassNavigation"] = CompactTheme.ToolbarSurface;
+            resources["CompassChoiceFill"] = FluentColors.ChoiceSurface; resources["CompassChoiceText"] = FluentColors.ChoiceText; resources["CompassCheckFill"] = FluentColors.CheckSurface;
             resources["CheckBoxWidth"] = 16.0;
             resources["CheckBoxIconSize"] = 11.0;
-            resources["CompassSurface"] = CompactTheme.WhiteSurface; resources["CompassLine"] = CompactTheme.FieldLine; resources["CompassText"] = Text; resources["CompassGroup"] = CompactTheme.PanelSurface; resources["CompassAccent"] = Accent; resources["CompassMuted"] = Muted; resources["CompassHover"] = CompactTheme.ThemeBrush("#F0F5FA"); resources["CompassSelection"] = CompactTheme.ThemeBrush("#DDEDFC");
+            resources["CompassControlLine"] = CompactTheme.ControlLine; resources["CompassSurface"] = CompactTheme.WhiteSurface; resources["CompassLine"] = CompactTheme.FieldLine; resources["CompassText"] = Text; resources["CompassGroup"] = CompactTheme.PanelSurface; resources["CompassAccent"] = Accent; resources["CompassMuted"] = Muted; resources["CompassHover"] = CompactTheme.ThemeBrush("#F0F5FA"); resources["CompassSelection"] = CompactTheme.ThemeBrush("#DDEDFC");
             var checks = Add(typeof(CheckBox), "DefaultCheckBoxStyle", Control.MinHeightProperty, 24.0, Control.MinWidthProperty, 0.0);
             checks.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(0, 2, 0, 2)));
             checks.Setters.Add(new Setter(Control.TemplateProperty, (ControlTemplate)XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='CheckBox'>
               <Grid Background='Transparent'><Grid.ColumnDefinitions><ColumnDefinition Width='16'/><ColumnDefinition Width='*'/></Grid.ColumnDefinitions>
-              <Border x:Name='Box' Width='16' Height='16' Background='{StaticResource CompassSurface}' BorderBrush='{StaticResource CompassLine}' BorderThickness='1' CornerRadius='2' VerticalAlignment='Center'>
+              <Border x:Name='Box' Width='16' Height='16' Background='{StaticResource CompassSurface}' BorderBrush='{StaticResource CompassControlLine}' BorderThickness='1' CornerRadius='2' VerticalAlignment='Center'>
               <Grid><Path x:Name='Tick' Data='M 3,7 L 6,10 L 12,4' Stroke='{StaticResource CompassAccent}' StrokeThickness='2' Visibility='Collapsed'/><Rectangle x:Name='Mixed' Width='8' Height='2' Fill='{StaticResource CompassMuted}' Visibility='Collapsed'/></Grid></Border>
               <ContentPresenter Grid.Column='1' ContentSource='Content' RecognizesAccessKey='True' Margin='6,0,0,0' VerticalAlignment='Center'/></Grid>
-              <ControlTemplate.Triggers><Trigger Property='IsChecked' Value='True'><Setter TargetName='Tick' Property='Visibility' Value='Visible'/></Trigger>
+              <ControlTemplate.Triggers><Trigger Property='IsChecked' Value='True'><Setter TargetName='Tick' Property='Visibility' Value='Visible'/><Setter TargetName='Tick' Property='Stroke' Value='{StaticResource CompassChoiceText}'/><Setter TargetName='Box' Property='Background' Value='{StaticResource CompassCheckFill}'/><Setter TargetName='Box' Property='BorderBrush' Value='{StaticResource CompassAccent}'/></Trigger>
               <Trigger Property='IsChecked' Value='{x:Null}'><Setter TargetName='Mixed' Property='Visibility' Value='Visible'/></Trigger>
               <Trigger Property='IsMouseOver' Value='True'><Setter TargetName='Box' Property='BorderBrush' Value='{StaticResource CompassAccent}'/></Trigger>
               <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='Box' Property='BorderBrush' Value='{StaticResource CompassAccent}'/><Setter TargetName='Box' Property='BorderThickness' Value='2'/></Trigger>

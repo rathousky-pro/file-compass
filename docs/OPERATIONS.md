@@ -34,7 +34,7 @@ Alt+Shift+Enter or Commands → Analyze subfolder sizes calculates sizes in the 
 
 ## Image editing in the converter
 
-Open Media → Convert images. Size and rotation has its own sidebar page for resizing, EXIF-aware rotation, All landscape and All portrait. Choose Keep original format to edit geometry without deliberately changing formats. Output names use _converted with collision numbers; originals and existing outputs remain untouched. Frame/metadata support depends on the selected format and options. See [media tools](TOOLS.md).
+Open Media → Convert images. The file page exposes quick format and quality presets. More expands left navigation; Detailed settings contains resizing, EXIF-aware rotation, All landscape and All portrait. Choose Keep original format to edit geometry without deliberately changing formats. Output names use _converted with collision numbers; originals and existing outputs remain untouched. Frame/metadata support depends on the selected format and options. See [media tools](TOOLS.md).
 
 ## Move into an archive and split volumes
 

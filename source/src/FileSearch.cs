@@ -29,7 +29,7 @@ namespace FileCompass
         public int EncodingCodePage = 65001;
         public long MaximumTextBytes = 0;
         public bool Duplicates; public MetadataSearchCondition[] MetadataConditions = new MetadataSearchCondition[0];
-        [System.Xml.Serialization.XmlIgnore, System.Web.Script.Serialization.ScriptIgnore]
+        [System.Xml.Serialization.XmlIgnore, System.Text.Json.Serialization.JsonIgnore]
         public Action<string> MetadataInspecting { get; set; }
     }
     public static class FileSearchEngine

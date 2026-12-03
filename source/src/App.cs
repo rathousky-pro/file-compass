@@ -10,6 +10,8 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
+
 namespace FileCompass
 {
     public partial class Entry : System.ComponentModel.INotifyPropertyChanged
@@ -42,7 +44,15 @@ namespace FileCompass
         public string Name { get; set; }
         public string Extension { get; set; }
         bool folderBrackets, nameTooltips = true;
-        public string FullName { get { return FilePanel.EntryName(this); } }
+        string cachedFullName, cachedName, cachedExtension;
+        bool cachedDirectory;
+        public string FullName { get {
+            if (cachedFullName == null || !Object.ReferenceEquals(cachedName, Name) || !Object.ReferenceEquals(cachedExtension, Extension) || cachedDirectory != IsDirectory) {
+                cachedName = Name; cachedExtension = Extension; cachedDirectory = IsDirectory;
+                cachedFullName = FilePanel.BuildEntryName(this);
+            }
+            return cachedFullName;
+        } }
         public string LocationName { get; set; }
         public string ListName { get { if (LocationName != null) return LocationName; return IsDirectory && !IsParent ? folderBrackets ? "[" + FullName + "]" : FullName : Name; } }
         public string NameToolTip { get { return !String.IsNullOrEmpty(OriginalFolder) ? Name + "\n" + OriginalFolder : nameTooltips && !IsParent ? (LocationName == null ? FullName : FullPath) + (TagNames.Length == 0 ? "" : "\n" + TagsLabel) : null; } }
@@ -289,6 +299,7 @@ namespace FileCompass
         [STAThread]
         public static int Main(string[] args)
         {
+            System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
             PerformanceLog.Begin(args);
             try{using(RuntimeIntegrity.Acquire())return RunVerified(args);}
             catch(Exception ex){if(args.Any(x=>x.StartsWith("--",StringComparison.Ordinal)))Console.Error.WriteLine(ex.Message);else MessageBox.Show(ex.Message,ApplicationBrand.Name,MessageBoxButton.OK,MessageBoxImage.Error);return 2;}
@@ -300,6 +311,8 @@ namespace FileCompass
             PerformanceLog.Write("startup.runtime_verified", PerformanceLog.Entry);
             if (args.Length == 5 && args[0] == "--take-file-ownership") return FileOwnership.Run(args);
 #if APP_TESTS
+            if(args.Length==3&&args[0]=="--panel-performance-probe-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[2]),"profile");return PanelPerformanceProbeTests.Run(Path.GetFullPath(args[1]),Path.GetFullPath(args[2]));}
+            if(args.Length==3&&args[0]=="--performance-comparison-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[2]),"profile");return PerformanceComparisonTests.Run(Path.GetFullPath(args[1]),Path.GetFullPath(args[2]));}
             if(args.Length==3&&args[0]=="--application-package-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[2]),"profile");return ApplicationUpdatesTests.VerifyPackage(Path.GetFullPath(args[1]),Path.GetFullPath(args[2]));}
             if(args.Length==2&&args[0]=="--application-updates-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[1]),"profile");return ApplicationUpdatesTests.Run(args[1]);}
             if(args.Length==2&&args[0]=="--profile-protocol-ux-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[1]),"profile");return ProfileProtocolUxTests.Run(args[1]);}
@@ -315,6 +328,7 @@ namespace FileCompass
             if(args.Length==2&&args[0]=="--settings-revision-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[1]),"profile");return SettingsRevisionTests.Run(args[1]);}
             if(args.Length==2&&args[0]=="--compact-ux-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[1]),"profile");return CompactUxTests.Run(args[1]);}
             if(args.Length==2&&args[0]=="--fluent-preview-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[1]),"profile");return FluentPreviewTests.Run(args[1]);}
+            if(args.Length==2&&args[0]=="--white-theme-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[1]),"profile");return WhiteThemeTests.Run(args[1]);}
             if(args.Length==2&&args[0]=="--appearance-language-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[1]),"profile");return AppearanceLanguageTests.Run(args[1]);}
             if(args.Length==2&&args[0]=="--field-border-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[1]),"profile");return FieldBorderTests.Run(args[1]);}
             if(args.Length==2&&args[0]=="--web-gallery-video-screenshots-test"){AppPaths.TestProfileDirectory=Path.Combine(Path.GetFullPath(args[1]),"isolated-video-profile");return WebGalleryScreenshots.RunVideo(args[1]);}

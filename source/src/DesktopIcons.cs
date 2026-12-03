@@ -28,13 +28,15 @@ namespace FileCompass
         [DllImport("kernel32.dll",CharSet=CharSet.Unicode)] static extern uint GetDriveType(string root);
         internal static bool NetworkPath(string path){if(String.IsNullOrEmpty(path))return false;if(path.StartsWith(@"\\",StringComparison.Ordinal))return true;try{return GetDriveType(Path.GetPathRoot(path))==4;}catch(ArgumentException){return false;}}
         static readonly Lazy<ImageSource> yellowFolder=new Lazy<ImageSource>(delegate{ShellInfo info;SHGetFileInfo("folder",16,out info,(uint)Marshal.SizeOf(typeof(ShellInfo)),0x100|0x1|0x10);if(info.Icon==IntPtr.Zero)return BuildLegacyDrawing("folder");try{var image=Imaging.CreateBitmapSourceFromHIcon(info.Icon,Int32Rect.Empty,System.Windows.Media.Imaging.BitmapSizeOptions.FromEmptyOptions());image.Freeze();return image;}finally{DestroyIcon(info.Icon);}});
-        public static ImageSource FileIcon(string path, bool folder)
+        // localFile is supplied only for entries already returned by directory enumeration.
+        // This avoids repeating drive detection and File.Exists for every cached icon.
+        public static ImageSource FileIcon(string path, bool folder, bool? localFile = null)
         {
             if (folder) return yellowFolder.Value;
             {
                 string extension = Path.GetExtension(path ?? "").ToLowerInvariant();
                 // Network files use association icons. Cache locks protect only dictionary access; shell I/O never holds them.
-                bool actual = !String.IsNullOrEmpty(path) && !NetworkPath(path) && File.Exists(path);
+                bool actual = localFile ?? (!String.IsNullOrEmpty(path) && !NetworkPath(path) && File.Exists(path));
                 bool individual = extension == ".exe" || extension == ".dll" || extension == ".lnk" || extension == ".ico" || extension == ".url";
                 string key = (actual ? "local:" : "type:") + (actual && individual ? Path.GetFullPath(path) : extension);
                 ImageSource result; lock(files){if(files.TryGetValue(key,out result))return result;}

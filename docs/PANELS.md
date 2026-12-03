@@ -1,10 +1,16 @@
 # Panels, icons and previews
 
+## Pure white appearance
+
+Settings → Appearance offers **Pure white** alongside Light and Dark. This mode uses opaque cool grey window and dialog backgrounds (#F5F6F8), near-white working surfaces (#FDFDFE), charcoal text and fine grey-blue control outlines. Large surfaces have quieter separators. The selected color palette supplies the main action buttons, active panel/tab, focus and selection tint; changing the palette leaves the neutral surfaces unchanged. This applies to copy setup/progress, archive compression, previews and the disk analyzer as well. Dialog content uses a flat background rather than a gradient. The choice previews immediately, persists with Apply/Save and reverts on Cancel. Existing Light/Dark preferences are retained.
+
 The Start menu contains Open in Explorer, Run Command Prompt and Run PowerShell, using the active local folder. The former External tools submenu and development-only project-folder shortcut are no longer shown.
 
 Network combines Windows discovery, mapped drives, saved network connections and bounded IPv4 file-service probes on attached private networks. It checks SMB (445), FTP (21), SSH/SFTP (22), implicit FTPS (990) and NFS (2049), showing results progressively. SMB opens shared folders; newly found transfer services open their connection settings before connecting. A listening port indicates a possible service, not confirmed credentials or permissions. Large prefixes are bounded to the adapter's /24, with at most 1,024 candidate addresses and a time limit. Devices on other VPN subnets, IPv6-only devices, nonstandard ports or services hidden by a firewall may require a saved/manual connection. Permission-blocked probes produce a warning in the Network status tooltip.
 
 ## Layout and navigation
+
+In Pure white, window title bands carry a restrained tint of the selected palette and their captions use a darker related ink. Working surfaces stay neutral. Selected tool tabs and navigation choices use a solid accent with white captions; checked boxes use an accent fill with a white tick. Palette changes update already-open windows without rebuilding editable fields.
 
 The toolbar cycles side-by-side → stacked → single panel and shows the active layout. View → Panel layout also selects it. Ctrl+H switches dual-panel orientation; Ctrl+Shift+H switches single/last dual layout. Single-panel mode retains the active side; the other side keeps its folder, tabs and connection for later.
 

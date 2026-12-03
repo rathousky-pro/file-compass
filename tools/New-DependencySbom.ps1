@@ -1,4 +1,4 @@
-param([string]$OutputPath = '', [switch]$Audit)
+param([string]$OutputPath = '', [switch]$Audit, [string]$RuntimeInventory = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $source = Join-Path $root 'source'
@@ -47,6 +47,14 @@ foreach ($entry in $preview | Where-Object {$_.File -like '*.js' -or $_.File -li
 foreach ($js in @(@{name='jszip';version='3.10.1'},@{name='docx-preview';version='0.3.7'},@{name='xlsx';version='0.20.3'})) {
     $queries["npm:$($js.name)@$($js.version)"]=@{package=@{ecosystem='npm';name=$js.name};version=$js.version}
     $components += [ordered]@{type='library';'bom-ref'="npm:$($js.name)";name=$js.name;version=$js.version;purl="pkg:npm/$($js.name)@$($js.version)"}
+}
+if ($RuntimeInventory) {
+    foreach ($package in (Get-Content -LiteralPath $RuntimeInventory -Raw -Encoding UTF8 | ConvertFrom-Json)) {
+        if ($package.name -notmatch '^[\w.-]+$' -or $package.version -notmatch '^\d+\.\d+\.\d+$') { throw 'Invalid .NET package inventory.' }
+        $id = "$($package.name)@$($package.version)"
+        $queries["NuGet:$id"] = @{package=@{ecosystem='NuGet';name=$package.name};version=$package.version}
+        $components += [ordered]@{type='library';'bom-ref'="dotnet:$id";name=$package.name;version=$package.version;purl="pkg:nuget/$id";properties=@(@{name='filecompass:contained-in';value='File Compass.exe'})}
+    }
 }
 $bom = [ordered]@{bomFormat='CycloneDX';specVersion='1.5';serialNumber=('urn:uuid:'+ [guid]::NewGuid());version=1;metadata=@{timestamp=[DateTime]::UtcNow.ToString('o');component=@{type='application';name='File Compass'}};components=$components}
 if ($OutputPath) {

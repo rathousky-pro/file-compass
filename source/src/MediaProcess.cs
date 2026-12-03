@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
 namespace FileCompass {
  internal static class MediaProcess {
   internal static readonly string Formats="mov,mp3,aac,ac3,eac3,wav,flac,ogg,matroska,webm,avi,asf,aiff,mpegts,mpeg";

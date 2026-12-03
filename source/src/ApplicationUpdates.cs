@@ -9,7 +9,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
 using FileCompass.Updating;
 namespace FileCompass {
  public sealed class PendingApplicationUpdate {public string Folder;public VendorUpdate Package;}

@@ -255,7 +255,8 @@ namespace FileCompass
             foreach (var name in L.LanguageNames) LanguageChoice.Items.Add(name); LanguageChoice.SelectedIndex = Array.IndexOf(L.SupportedLanguages,L.PreferredLanguage); if(LanguageChoice.SelectedIndex<0)LanguageChoice.SelectedIndex=Array.IndexOf(L.SupportedLanguages,L.DefaultLanguage);
             var mode = new StackPanel(); mode.Children.Add(new TextBlock { Text = L.Text("settings.appearanceWindowTitle"), Margin = new Thickness(0,0,0,5) });
             var modeChoice=new ComboBox { MinWidth=180 }; System.Windows.Automation.AutomationProperties.SetAutomationId(modeChoice,"AppearanceMode"); modeChoice.Items.Add(L.Text("settings.themeLight")); modeChoice.Items.Add(L.Text("settings.themeDark"));
-            modeChoice.SelectedIndex=selectedColorMode=="Dark"?1:0; modeChoice.SelectionChanged+=delegate { selectedColorMode=modeChoice.SelectedIndex==1?"Dark":"Light"; AppearanceTheme.Apply(selectedColorMode); }; mode.Children.Add(modeChoice);
+            modeChoice.Items.Add(L.Text("settings.themeWhite"));
+            modeChoice.SelectedIndex=selectedColorMode=="White"?2:selectedColorMode=="Dark"?1:0; modeChoice.SelectionChanged+=delegate { selectedColorMode=modeChoice.SelectedIndex==2?"White":modeChoice.SelectedIndex==1?"Dark":"Light"; AppearanceTheme.Apply(selectedColorMode); }; mode.Children.Add(modeChoice);
             var language = new StackPanel(); language.Children.Add(new TextBlock { Text = L.Text("settings.language"), Margin = new Thickness(0,0,0,5) }); language.Children.Add(LanguageChoice);
             LanguageChoice.ToolTip = L.Text("settings.languageRestart");
             var description = (TextBlock)appearance.Children[1]; description.Text = L.Text("settings.panelColorsDescription"); description.Margin = new Thickness(0,0,0,8);

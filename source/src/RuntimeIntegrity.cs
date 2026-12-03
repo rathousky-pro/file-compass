@@ -2,9 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.Loader;
 using System.Security.Cryptography;
 namespace FileCompass {
     internal static class RuntimeIntegrity {
+        static RuntimeIntegrity()
+        {
+            AssemblyLoadContext.Default.Resolving += (context, assembly) =>
+            {
+                string fileName = assembly.Name + ".dll";
+                if (!PluginHashes.Expected.ContainsKey("libraries\\" + fileName)) return null;
+                return context.LoadFromAssemblyPath(Path.Combine(AppPaths.Resource("libraries"), fileName));
+            };
+        }
         internal static IDisposable Acquire(){var lease=new Lease();try{
             foreach(var entry in PluginHashes.Expected.Where(x=>x.Key.StartsWith("libraries\\",StringComparison.Ordinal)||x.Key.StartsWith("preview\\",StringComparison.Ordinal))){
                 int slash=entry.Key.IndexOf('\\');string path=Path.Combine(AppPaths.Resource(entry.Key.Substring(0,slash)),entry.Key.Substring(slash+1));PathSafety.RejectLinks(path);

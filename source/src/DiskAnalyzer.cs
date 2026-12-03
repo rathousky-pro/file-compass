@@ -60,16 +60,17 @@ namespace FileCompass {
             while (stack.Count > 0 && !token.IsCancellationRequested) {
                 var folder = stack.Pop(); visited.Add(folder); result.Folders++;bool failed=false;if(activity!=null)activity.Begin(folder.Path,"analyzer.enumerating");
                 try {
-                    foreach (string entry in Directory.EnumerateFileSystemEntries(folder.Path)) {
+                    foreach (var info in new DirectoryInfo(folder.Path).EnumerateFileSystemInfos()) {
+                        string entry = info.FullName;
                         if (!OperationPause.Check(token)) break;
                         folder.SawEntries=true;if(activity!=null){activity.Progress();activity.Begin(entry,"analyzer.metadata");}
                         if(String.Equals(entry,result.IndexPath,StringComparison.OrdinalIgnoreCase))continue;
                         try {
-                            var attributes = File.GetAttributes(entry);
+                            var attributes = info.Attributes;
                             if ((attributes & FileAttributes.ReparsePoint) != 0) { result.Issue(entry, L.Text("analyzer.linkSkipped")); continue; }
                             if ((attributes & FileAttributes.Directory) != 0) { if(options.Exclude(result.Root.Path,entry))continue;var child = new DiskFolder { Path = entry, Parent = folder }; folder.Children.Add(child); stack.Push(child); }
                             else {
-                                var info = new FileInfo(entry); long bytes = info.Length; DateTime modified = info.LastWriteTimeUtc;
+                                long bytes = ((FileInfo)info).Length; DateTime modified = info.LastWriteTimeUtc;
                                 if(!options.Accept(entry,bytes,modified,clock))continue;
                                 if(index!=null)try{index.Write(entry);index.Write(bytes);index.Write(modified.Ticks);}catch(IOException ex){throw new InvalidOperationException(L.Text("analyzer.indexFailed"),ex);}
                                 folder.DirectBytes += bytes; folder.DirectFiles++;

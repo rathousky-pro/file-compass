@@ -161,7 +161,7 @@ namespace FileCompass
                 {
                     exitCode = await Task.Run(() =>
                     {
-                        using (var process = Process.Start(new ProcessStartInfo(typeof(FileOwnership).Assembly.Location, arguments)
+                        using (var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath, arguments)
                         {
                             UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden
                         }))

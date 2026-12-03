@@ -18,6 +18,9 @@ namespace FileCompass {
             if(type==typeof(TextBox)||type==typeof(PasswordBox))body=body.Replace(" Padding=\x27{TemplateBinding Padding}\x27","").Replace(" VerticalAlignment=\x27{TemplateBinding VerticalContentAlignment}\x27","");
             string editable=type==typeof(ComboBox)?@"<Trigger Property='IsEditable' Value='True'><Setter TargetName='Selection' Property='Visibility' Value='Collapsed'/><Setter TargetName='PART_EditableTextBox' Property='Visibility' Value='Visible'/></Trigger>":"";
             string xaml=@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='"+type.Name+@"'>"+body+@"<ControlTemplate.Triggers>"+editable+@"<Trigger Property='IsKeyboardFocusWithin' Value='True'><Setter TargetName='FieldFrame' Property='BorderBrush' Value='{StaticResource CompassAccent}'/></Trigger><Trigger Property='IsMouseOver' Value='True'><Setter TargetName='FieldFrame' Property='BorderBrush' Value='{StaticResource CompassAccent}'/></Trigger><Trigger Property='IsEnabled' Value='False'><Setter TargetName='FieldFrame' Property='Opacity' Value='0.55'/></Trigger></ControlTemplate.Triggers></ControlTemplate>";
+            // Keep one template across appearance changes: rebuilding editable combo templates
+            // can reset their text. Only the bound border thickness changes with the theme.
+            xaml=xaml.Replace("BorderThickness='1,1,1,2'","BorderThickness='{TemplateBinding BorderThickness}'");
             result=(ControlTemplate)XamlReader.Parse(xaml);templates[type]=result;return result;
         }
     }

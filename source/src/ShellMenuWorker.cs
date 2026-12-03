@@ -1,4 +1,4 @@
-using System;using System.IO;using System.Diagnostics;using System.Runtime.InteropServices;using System.Threading;using System.Threading.Tasks;using System.Web.Script.Serialization;using System.Windows;
+using System;using System.IO;using System.Diagnostics;using System.Runtime.InteropServices;using System.Threading;using System.Threading.Tasks;using System.Windows;
 namespace FileCompass {
  internal static class ShellMenuWorker {
 #if APP_TESTS

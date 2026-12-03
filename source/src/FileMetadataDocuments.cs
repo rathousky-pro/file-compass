@@ -80,7 +80,7 @@ namespace FileCompass {
             if(CsvDocument.Supports(path)){var csv=CsvDocument.Parse(source,null,!complete,path);d.Add("separator",csv.Separator=='\t'?"TAB":csv.Separator.ToString());d.Add("columns",csv.Columns);}
 
             if((ext==".xml"||ext==".svg")&&complete)using(var memory=new MemoryStream(bytes)){var xml=Xml(memory);d.Add("xmlRoot",xml.DocumentElement.Name);if(ext==".svg"){if(xml.DocumentElement.HasAttribute("width")&&xml.DocumentElement.HasAttribute("height"))d.Add("dimensions",xml.DocumentElement.GetAttribute("width")+" × "+xml.DocumentElement.GetAttribute("height"));d.Add("viewBox",xml.DocumentElement.GetAttribute("viewBox"));}}
-            if(ext==".json"&&complete){var obj=new System.Web.Script.Serialization.JavaScriptSerializer{MaxJsonLength=65536,RecursionLimit=64}.DeserializeObject(source.TrimStart('\ufeff'));var array=obj as object[];var dict=obj as Dictionary<string,object>;d.Add("jsonRoot",array!=null?L.Text("details.array"):dict!=null?L.Text("details.object"):L.Text("details.value"));if(array!=null)d.Add("entries",array.Length);if(dict!=null)d.Add("entries",dict.Count);}
+            if(ext==".json"&&complete){var obj=new JavaScriptSerializer{MaxJsonLength=65536,RecursionLimit=64}.DeserializeObject(source.TrimStart('\ufeff'));var array=obj as object[];var dict=obj as Dictionary<string,object>;d.Add("jsonRoot",array!=null?L.Text("details.array"):dict!=null?L.Text("details.object"):L.Text("details.value"));if(array!=null)d.Add("entries",array.Length);if(dict!=null)d.Add("entries",dict.Count);}
         }
     }
 }

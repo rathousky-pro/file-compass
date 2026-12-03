@@ -7,7 +7,6 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
 namespace FileCompass {
     public sealed class DetailRow { public string Key {get;set;} public string Label {get;set;} public string Value {get;set;} }
     public sealed class FileDetails {

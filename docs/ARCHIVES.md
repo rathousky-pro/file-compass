@@ -4,6 +4,8 @@ File Compass browses archives as folders and uses the bundled 7-Zip engine for s
 
 Compression progress shows the current file, operation completion and compression-ratio history. The chart's horizontal axis is operation completion (0–100%); the vertical axis is output/input percentage and can exceed 100%. The connected samples show how the ratio changes during the operation. See [operations](OPERATIONS.md) for verified move-to-archive and split ZIP/7z volumes.
 
+The compression dialog presents archive formats as direct segmented choices (ZIP, 7-ZIP, RAR, TAR, GZ, ARJ, LHA and ISO). Selecting a format updates the filename extension and supported compression, password, volume and SFX controls. The asterisk on external-tool formats is retained.
+
 ## Obtain optional tools
 
 Settings → Archives can find an existing installation, select an EXE, or open Get add-on / Get WinRAR/RAR. Download begins only in the separate download window. Existing configured/common/PATH installations are used without downloading.

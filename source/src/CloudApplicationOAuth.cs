@@ -1,9 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Web.Script.Serialization;
 namespace FileCompass {
     // Publisher configuration, shared by all users. User tokens remain per account.
     internal sealed class GoogleDesktopOAuthDocument { public GoogleDesktopOAuthClient installed { get; set; } }

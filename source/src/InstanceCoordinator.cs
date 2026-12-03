@@ -29,7 +29,7 @@ namespace FileCompass
             pipeName = "FileCompass-instance-" + key;
             var security = new MutexSecurity(); security.SetAccessRuleProtection(true, false);
             security.AddAccessRule(new MutexAccessRule(WindowsIdentity.GetCurrent().User, MutexRights.FullControl, AccessControlType.Allow));
-            bool created; mutex = new Mutex(false, @"Local\" + pipeName, out created, security);
+            mutex = MutexAcl.Create(false, @"Local\" + pipeName, out _, security);
             try { Primary = mutex.WaitOne(0); } catch (AbandonedMutexException) { Primary = true; }
             if (Primary) Task.Run(new Func<Task>(Listen));
         }

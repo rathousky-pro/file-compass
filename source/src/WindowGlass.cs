@@ -20,6 +20,7 @@ namespace FileCompass {
         internal static bool ForceOpaqueForTests;
 #endif
         static bool Allowed(){
+            if(AppearanceTheme.IsWhite)return false;
 #if APP_TESTS
             if(ForceOpaqueForTests)return false;
 #endif
@@ -38,10 +39,10 @@ namespace FileCompass {
                 var margins=new Margins{Left=enabled?-1:0,Right=enabled?-1:0,Top=enabled?-1:0,Bottom=enabled?-1:0};
                 if(DwmExtendFrameIntoClientArea(handle,ref margins)!=0)enabled=false;
                 if(!enabled){kind=1;DwmSetWindowAttribute(handle,38,ref kind,sizeof(int));}
-                var c=(Color)ColorConverter.ConvertFromString(FluentColors.Current.Frame);int caption=c.R|(c.G<<8)|(c.B<<16);DwmSetWindowAttribute(handle,35,ref caption,sizeof(int));
+                var c=AppearanceTheme.IsWhite?FluentColors.TitleSurface.Color:(Color)ColorConverter.ConvertFromString(FluentColors.Current.Frame);int caption=c.R|(c.G<<8)|(c.B<<16);DwmSetWindowAttribute(handle,35,ref caption,sizeof(int));
             }catch(DllNotFoundException){}catch(EntryPointNotFoundException){}
             window.SetValue(NativeProperty,new NativeState{Handle=handle,Requested=requested});window.SetValue(EnabledProperty,enabled);
-            var source=HwndSource.FromHwnd(handle);if(source!=null&&source.CompositionTarget!=null)source.CompositionTarget.BackgroundColor=enabled?Colors.Transparent:Color.FromRgb(207,222,236);
+            var source=HwndSource.FromHwnd(handle);if(source!=null&&source.CompositionTarget!=null)source.CompositionTarget.BackgroundColor=enabled?Colors.Transparent:((SolidColorBrush)CompactTheme.Chrome).Color;
             window.Background=Background(window);
         }
         [StructLayout(LayoutKind.Sequential)]struct Margins{public int Left,Right,Top,Bottom;}

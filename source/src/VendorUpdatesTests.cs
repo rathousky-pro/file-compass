@@ -1,5 +1,5 @@
 #if APP_TESTS
-using System;using System.Collections.Generic;using System.Diagnostics;using System.IO;using System.IO.Compression;using System.Linq;using System.Text;using System.Threading;using System.Threading.Tasks;using System.Web.Script.Serialization;using System.Windows;using System.Windows.Controls;using System.Windows.Threading;
+using System;using System.Collections.Generic;using System.Diagnostics;using System.IO;using System.IO.Compression;using System.Linq;using System.Text;using System.Threading;using System.Threading.Tasks;using System.Windows;using System.Windows.Controls;using System.Windows.Threading;
 namespace FileCompass {
  internal static class VendorUpdatesTests {
     static void Require(bool value,string label,List<string> log){if(!value)throw new Exception(label);log.Add(label);}

@@ -1,8 +1,15 @@
-<Project Sdk="Microsoft.NET.Sdk.WindowsDesktop">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DefineConstants>$(DefineConstants);MODERN_DOTNET</DefineConstants>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultPageItems>false</EnableDefaultPageItems>
     <PlatformTarget>x64</PlatformTarget>
@@ -10,7 +17,6 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <StartupObject>FileCompass.Program</StartupObject>
     <ApplicationManifest>FileCompass.manifest</ApplicationManifest>
-    <AppConfig>FileCompass.exe.config</AppConfig>
     <ApplicationIcon>assets\file-voyager\FileVoyager-FloppyOrbit.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
@@ -21,24 +27,20 @@
     <Compile Include="update\UpdateContract.cs" />
     <Compile Include="update\UpdateWorker.cs" Condition="'$(Configuration)' == 'Debug'" />
     <EmbeddedResource Include="obj\updater\FileCompass.Updater.exe" LogicalName="FileCompass.UpdateWorker.exe" />
-    <Reference Include="System.IO.Compression.FileSystem" />
     <Compile Include="obj\BuildInfo.g.cs" />
     <EmbeddedResource Include="assets\branding\rathousky-pro-transparent.png" LogicalName="FileCompass.Branding.RathouskyPro.png" />
     <Content Include="help\site\**\*" Link="help\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="help\images\*.png" Link="help\images\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="src\*Tests.cs" Condition="'$(Configuration)' == 'Debug'" />
+    <PackageReference Include="System.Management" Version="10.0.0" GeneratePathProperty="true" />
     <Reference Include="DiscUtils.Ext"><HintPath>ui\DiscUtils.Ext.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="DiscUtils.Core"><HintPath>ui\DiscUtils.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="DiscUtils.Streams"><HintPath>ui\DiscUtils.Streams.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="LTRData.Extensions"><HintPath>ui\LTRData.Extensions.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="System.Collections.Immutable"><HintPath>ui\System.Collections.Immutable.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="System.Threading.Tasks.Extensions"><HintPath>ui\System.Threading.Tasks.Extensions.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="System.Text.Encoding.CodePages"><HintPath>ui\System.Text.Encoding.CodePages.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Microsoft.Web.WebView2.Core"><HintPath>ui\Microsoft.Web.WebView2.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Microsoft.Web.WebView2.Wpf"><HintPath>ui\Microsoft.Web.WebView2.Wpf.dll</HintPath><Private>false</Private></Reference>
     <Content Include="preview\*.dll;preview\*.txt" CopyToOutputDirectory="PreserveNewest" TargetPath="preview\%(Filename)%(Extension)" />
     <Content Include="obj\preview\preview.dll" CopyToOutputDirectory="PreserveNewest" TargetPath="preview\preview.dll" />
-    <Reference Include="Microsoft.Bcl.HashCode"><HintPath>ui\Microsoft.Bcl.HashCode.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UglyToad.PdfPig.Core"><HintPath>ui\UglyToad.PdfPig.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UglyToad.PdfPig"><HintPath>ui\UglyToad.PdfPig.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UglyToad.PdfPig.DocumentLayoutAnalysis"><HintPath>ui\UglyToad.PdfPig.DocumentLayoutAnalysis.dll</HintPath><Private>false</Private></Reference>
@@ -52,22 +54,14 @@
     <Reference Include="Markdig"><HintPath>ui\Markdig.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="YamlDotNet"><HintPath>ui\YamlDotNet.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Renci.SshNet"><HintPath>ui\Renci.SshNet.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="netstandard" />
-    <Reference Include="System.Windows.Forms" />
-    <Reference Include="Microsoft.VisualBasic" />
-    <Reference Include="System.IO.Compression" />
-    <Reference Include="System.Security" />
-    <Reference Include="System.Web.Extensions" />
+    <Reference Include="TagLibSharp"><HintPath>ui\TagLibSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="SharpSevenZip"><HintPath>ui\SharpSevenZip.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Wpf.Ui"><HintPath>ui\Wpf.Ui.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Wpf.Ui.Abstractions"><HintPath>ui\Wpf.Ui.Abstractions.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="System.Memory"><HintPath>ui\System.Memory.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="System.Buffers"><HintPath>ui\System.Buffers.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="System.Numerics.Vectors"><HintPath>ui\System.Numerics.Vectors.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="System.Runtime.CompilerServices.Unsafe"><HintPath>ui\System.Runtime.CompilerServices.Unsafe.dll</HintPath><Private>false</Private></Reference>
-    <Content Include="ui\**\*" Exclude="ui\icons\**\*" CopyToOutputDirectory="PreserveNewest" TargetPath="libraries\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Content ExcludeFromSingleFile="true" Include="ui\**\*" Exclude="ui\icons\**\*" CopyToOutputDirectory="PreserveNewest" TargetPath="libraries\%(RecursiveDir)%(Filename)%(Extension)" />
     <None Update="languages\*.lng" CopyToOutputDirectory="PreserveNewest" TargetPath="%(Identity)" />
     <None Update="plugins\cloud\rclone.exe;plugins\cloud\README.txt;plugins\cloud\LICENSE.txt" CopyToOutputDirectory="PreserveNewest" TargetPath="%(Identity)" />
+    <None Update="plugins\everything\**\*" CopyToOutputDirectory="PreserveNewest" TargetPath="%(Identity)" />
     <None Update="plugins\7zip\**\*" CopyToOutputDirectory="PreserveNewest" TargetPath="%(Identity)" />
     <None Update="plugins\network\**\*" CopyToOutputDirectory="PreserveNewest" TargetPath="%(Identity)" />
     <Content Include="..\bin\icons\*.dll;..\bin\icons\*.fvicons" Link="icons\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
@@ -84,18 +78,30 @@
     <None Update="plugins\media\**\*" CopyToOutputDirectory="PreserveNewest" TargetPath="%(Identity)" />
     <None Update="plugins\smart\**\*" CopyToOutputDirectory="PreserveNewest" TargetPath="%(Identity)" />
     <None Update="plugins\sshfs\**\*" CopyToOutputDirectory="PreserveNewest" TargetPath="%(Identity)" />
+    <Content Update="@(Content)" ExcludeFromSingleFile="true" />
+    <None Update="@(None)" ExcludeFromSingleFile="true" />
   </ItemGroup>
   <Target Name="GenerateBuildInfo" BeforeTargets="BeforeCompile;CoreCompile">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\gen-build-info.ps1&quot;" />
+    <Exec EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\gen-build-info.ps1&quot;" />
   </Target>
   <Target Name="BuildUpdateWorker" BeforeTargets="PrepareResources">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\build-updater.ps1&quot;" />
+    <Exec EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\build-updater.ps1&quot;" />
   </Target>
   <Target Name="GeneratePluginHashes" BeforeTargets="BeforeCompile;CoreCompile">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\gen-plugin-hashes.ps1&quot;" />
+    <Exec EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\gen-plugin-hashes.ps1&quot;" />
   </Target>
   <Target Name="CopyLicenseIndex" AfterTargets="Build">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\copy-license-index.ps1&quot; -OutputDirectory &quot;$(TargetDir)&quot;" />
+    <Exec EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\copy-license-index.ps1&quot; -OutputDirectory &quot;$(TargetDir).&quot;" />
+  </Target>
+  <Target Name="CopyRuntimeNotices" AfterTargets="Publish">
+    <ItemGroup>
+      <CoreRuntime Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
+      <DesktopRuntime Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.WindowsDesktop.App'" />
+    </ItemGroup>
+    <Copy SourceFiles="@(CoreRuntime->'%(PackageDirectory)\LICENSE.TXT')" DestinationFiles="$(PublishDir)runtime-notices\LICENSE.txt" />
+    <Copy SourceFiles="@(CoreRuntime->'%(PackageDirectory)\THIRD-PARTY-NOTICES.TXT')" DestinationFiles="$(PublishDir)runtime-notices\THIRD-PARTY-NOTICES.txt" />
+    <Copy SourceFiles="@(DesktopRuntime->'%(PackageDirectory)\LICENSE')" DestinationFiles="$(PublishDir)runtime-notices\WindowsDesktop-LICENSE.txt" />
+    <Copy SourceFiles="$(PkgSystem_Management)\THIRD-PARTY-NOTICES.TXT" DestinationFiles="$(PublishDir)runtime-notices\System.Management-THIRD-PARTY-NOTICES.txt" />
   </Target>
 </Project>
 

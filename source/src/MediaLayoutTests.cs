@@ -1,4 +1,38 @@
-﻿#if APP_TESTS
-using System;using System.IO;using System.Linq;using System.Collections.Generic;using System.Threading.Tasks;using System.Windows;using System.Windows.Controls;
-namespace FileCompass {internal static class MediaLayoutTests {internal static int Run(string root){Directory.CreateDirectory(root);var log=new List<string>();MediaConverterWindow w=null;string original=AppearanceTheme.Motif;try{foreach(string motif in new[]{"Classic","Clean"}){AppearanceTheme.SetMotif(motif);w=new MediaConverterWindow(null,new string[0],root,true,delegate{},delegate{}){Left=-18000,Top=-18000};w.Show();NavigationTests.Wait(w.AnalysisTask);if(motif=="Clean")CleanOptions.Reveal(w);for(int i=0;i<80;i++)w.Rows.Add(new MediaRow{Path=Path.Combine(root,new string('n',180)+i+".png"),Image=true,Included=false,Summary=new string('s',300),Status=new string('t',180)});var queue=FluentUiTests.Children<DataGrid>(w).Single();foreach(int h in new[]{820,560,540})foreach(int mode in new[]{0,1})foreach(int tab in mode==0?new[]{0,1,3}:new[]{0,1,2}){w.Width=h<650?800:1180;w.Height=h;w.Mode.SelectedIndex=mode;w.SettingsTabs.SelectedIndex=tab;w.UpdateLayout();NavigationTests.Wait(Task.Delay(150));w.UpdateLayout();string tag=motif+"-"+h+"-"+mode+"-"+tab;NextStageTests.Draw(w,Path.Combine(root,tag+".png"));log.Add(tag+" queue="+queue.ActualHeight+" settings="+w.SettingsTabs.ActualHeight+" actual="+w.ActualHeight);if(queue.ActualHeight<64)throw new Exception("Queue clipped "+tag);if(queue.Columns.Sum(x=>x.ActualWidth)>queue.ActualWidth-12)throw new Exception("Queue columns overflow "+tag);if(FluentUiTests.Children<ScrollViewer>(queue).Any(x=>x.ComputedHorizontalScrollBarVisibility==Visibility.Visible))throw new Exception("Horizontal queue scrollbar "+tag);if(FluentUiTests.Children<ScrollViewer>(w.SettingsTabs).Any())throw new Exception("Nested settings scroll "+tag);}w.Close();w=null;}log.Add("PASS: 36 layout combinations in Classic and Clean");return 0;}catch(Exception e){log.Add("FAIL "+e);return 1;}finally{File.WriteAllLines(Path.Combine(root,"result.txt"),log);if(w!=null)w.Close();AppearanceTheme.SetMotif(original);}}}}
+#if APP_TESTS
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+namespace FileCompass {
+ internal static class MediaLayoutTests {
+  internal static int Run(string root) {
+   Directory.CreateDirectory(root);var log=new List<string>();MediaConverterWindow window=null;string language=L.Language,theme=AppearanceTheme.Mode;int checks=0;
+   Action<bool,string> check=(ok,message)=>{if(!ok)throw new Exception(message);checks++;log.Add(message);};
+   try {
+    FluentTheme.Ensure();AppearanceTheme.Apply("White");
+    foreach(string locale in new[]{"cs","en","de"}) {
+     L.ChangeLanguage(locale);window=new MediaConverterWindow(null,new string[0],root,true,delegate{},delegate{}){Left=-18000,Top=-18000,ShowActivated=false,ShowInTaskbar=false};window.Show();NavigationTests.Wait(window.AnalysisTask);
+     foreach(var size in new[]{new Size(800,560),new Size(1080,900)})foreach(int mode in new[]{0,1}) {
+      window.Width=size.Width;window.Height=size.Height;window.Mode.SelectedIndex=mode;window.SetConverterDetails(false);NavigationTests.Wait(Task.Delay(100));window.UpdateLayout();string label=locale+" / "+size+" / "+mode;
+      var grid=FluentUiTests.Children<DataGrid>(window).Single();check(window.ConverterFilesPage.IsVisible&&grid.ActualWidth>400&&grid.ActualHeight>=90,label+": files and quick settings retain a usable dominant list; grid="+grid.ActualWidth+"x"+grid.ActualHeight);
+      check(window.Start.TranslatePoint(new Point(0,window.Start.ActualHeight),window).Y<window.ActualHeight&&window.Start.TranslatePoint(new Point(window.Start.ActualWidth,0),window).X<window.ActualWidth,label+": pinned primary action stays inside the window");
+      check(FluentUiTests.Children<RadioButton>(window).Where(x=>x.IsVisible).All(x=>x.TranslatePoint(new Point(x.ActualWidth,0),window).X<=window.ActualWidth-15),label+": segmented choices wrap inside the viewport");
+      string destination=window.Folder.Text;window.SetConverterDetails(true);NavigationTests.Wait(Task.Delay(60));window.UpdateLayout();
+      check(window.ConverterDetailsVisible&&window.ConverterForm.IsVisible&&!grid.IsVisible&&window.Folder.Text==destination,label+": More opens left navigation and a separate details page without resetting destination");
+      if(locale=="en"&&size.Width==1080)NextStageTests.Draw(window,Path.Combine(root,locale+"-details-"+mode+".png"));
+      window.SetConverterDetails(false);NavigationTests.Wait(Task.Delay(60));window.UpdateLayout();
+      check(grid.ActualHeight>=64&&grid.Columns.Sum(x=>x.ActualWidth)<grid.ActualWidth-12,label+": returning to files retains bounded columns and usable rows");
+      if(locale=="en"&&size.Width==1080||locale=="cs"&&size.Width==800)NextStageTests.Draw(window,Path.Combine(root,locale+"-"+(int)size.Width+"-"+mode+".png"));
+     }
+     window.Close();window=null;
+    }
+    log.Add("PASS: "+checks+" checks across 12 language, size and mode combinations");return 0;
+   }catch(Exception ex){if(window!=null)NextStageTests.Draw(window,Path.Combine(root,"failure.png"));log.Add("FAIL: "+ex);return 1;}
+   finally{if(window!=null)window.Close();L.ChangeLanguage(language);AppearanceTheme.Apply(theme);File.WriteAllLines(Path.Combine(root,"result.txt"),log);}
+  }
+ }
+}
 #endif

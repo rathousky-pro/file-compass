@@ -1,10 +1,8 @@
 param([string]$OutputDirectory = '', [switch]$Release)
 $ErrorActionPreference = 'Stop'
 if(!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'ui\YamlDotNet.dll'))){throw 'Missing YAML editor dependency. Run source/prepare-editor.ps1 first.'}
-& (Join-Path $PSScriptRoot 'gen-plugin-hashes.ps1')
-$framework = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 $compiler = Join-Path $PSScriptRoot 'downloads\media\roslyn\tasks\net472\csc.exe'
-if (-not (Test-Path -LiteralPath $compiler)) { throw 'Missing Roslyn compiler. Run source/prepare-media.ps1 first (.NET Framework 4.8 is required).'  }
+if (-not (Test-Path -LiteralPath $compiler)) { throw 'Missing helper compiler. Run source/prepare-media.ps1 -CompilerOnly first.' }
 $projectRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 if ($Release -and [string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $projectRoot ('dist\FileCompass-' + [Guid]::NewGuid().ToString('N')) }
 $bin = if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { Join-Path $projectRoot 'bin' } else { [IO.Path]::GetFullPath($OutputDirectory) }
@@ -35,34 +33,27 @@ if (!$Release -and [String]::Equals($bin.TrimEnd('\'), (Join-Path $projectRoot '
         else { Move-Item -LiteralPath $oldOAuth -Destination (Join-Path $profileRoot ('google-oauth-preserved-' + [Guid]::NewGuid().ToString('N') + '.json')) }
     }
 }
-$references = @('netstandard.dll', 'System.dll', 'System.Management.dll', 'System.Core.dll', 'System.Security.dll', 'System.Xml.dll', 'System.Xaml.dll', 'System.Windows.Forms.dll', 'Microsoft.VisualBasic.dll', 'System.IO.Compression.dll', 'System.IO.Compression.FileSystem.dll', 'System.Web.Extensions.dll', 'WPF\WindowsBase.dll', 'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll')
+$dotnet = (Get-Command dotnet -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$sdkVersion = & $dotnet --version
+if ($LASTEXITCODE -ne 0 -or $sdkVersion -notmatch '^10\.') { throw 'Install the .NET 10 SDK to build File Compass.' }
+$configuration = if ($Release) { 'Release' } else { 'Debug' }
 $buildInfoDirectory = Join-Path $PSScriptRoot ('obj\build-' + [Guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $buildInfoDirectory -Force | Out-Null
-$updateWorker = Join-Path $buildInfoDirectory 'FileCompass.Updater.exe'
-& (Join-Path $PSScriptRoot 'build-updater.ps1') -OutputFile $updateWorker
-& (Join-Path $PSScriptRoot 'gen-build-info.ps1') -OutputDirectory $buildInfoDirectory
-$compilerArgs = @('/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/codepage:65001', ('/out:' + (Join-Path $bin 'File Compass.exe')))
-$appIcon = Join-Path $PSScriptRoot 'assets\file-voyager\FileVoyager-FloppyOrbit.ico'
-$compilerArgs += Join-Path $buildInfoDirectory 'BuildInfo.g.cs'
-$compilerArgs += Join-Path $PSScriptRoot 'update\UpdateContract.cs'
-$compilerArgs += '/main:FileCompass.Program'
-if (!$Release) { $compilerArgs += Join-Path $PSScriptRoot 'update\UpdateWorker.cs' }
-$compilerArgs += '/resource:' + $updateWorker + ',FileCompass.UpdateWorker.exe'
-$compilerArgs += '/resource:' + (Join-Path $PSScriptRoot 'assets\branding\rathousky-pro-transparent.png') + ',FileCompass.Branding.RathouskyPro.png'
-$compilerArgs += '/win32icon:' + $appIcon
-$compilerArgs += '/win32manifest:' + (Join-Path $PSScriptRoot 'FileCompass.manifest')
-foreach ($library in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'ui') -Filter '*.dll') { $compilerArgs += '/reference:' + $library.FullName }
-foreach ($reference in $references) { $compilerArgs += '/reference:' + (Join-Path $framework $reference) }
-if (!$Release) { $compilerArgs += '/define:APP_TESTS' }
-$compilerArgs += Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.cs' | Where-Object { !$Release -or $_.Name -notlike '*Tests.cs' } | ForEach-Object { $_.FullName }
-# Keep the compiler invocation below the Windows process argument limit.
-# A response file also keeps builds reliable when the workspace path contains spaces.
-$responseFile = Join-Path $buildInfoDirectory 'compile.rsp'
-$responseArguments = $compilerArgs | ForEach-Object { '"' + $_ + '"' }
-[IO.File]::WriteAllLines($responseFile, $responseArguments, (New-Object Text.UTF8Encoding($true)))
-& $compiler ('@' + $responseFile)
-if ($LASTEXITCODE -ne 0) { throw 'Sestavení selhalo.' }
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'FileCompass.exe.config') -Destination (Join-Path $bin 'File Compass.exe.config')
+$publishDirectory = Join-Path $buildInfoDirectory 'publish'
+$assemblyDirectory = Join-Path $buildInfoDirectory 'assembly'
+& $dotnet publish (Join-Path $PSScriptRoot 'FileCompass.csproj') -c $configuration -o $publishDirectory "-p:OutputPath=$assemblyDirectory"
+if ($LASTEXITCODE -ne 0) { throw 'File Compass .NET 10 publish failed.' }
+Copy-Item -LiteralPath (Join-Path $publishDirectory 'File Compass.exe') -Destination $bin -Force
+$runtimeNotices = (New-Item -ItemType Directory -Path (Join-Path $bin 'help\licenses\dotnet') -Force).FullName
+foreach ($name in @('LICENSE.txt','THIRD-PARTY-NOTICES.txt','WindowsDesktop-LICENSE.txt','System.Management-THIRD-PARTY-NOTICES.txt')) {
+    Copy-Item -LiteralPath (Join-Path $publishDirectory "runtime-notices\$name") -Destination $runtimeNotices -Force
+}
+$dependencies = Get-Content -LiteralPath (Join-Path $assemblyDirectory 'File Compass.deps.json') -Raw | ConvertFrom-Json
+$runtimePackages = foreach ($library in $dependencies.libraries.PSObject.Properties) {
+    if ($library.Value.type -notin @('runtimepack','package')) { continue }
+    $name, $version = $library.Name -split '/', 2
+    [ordered]@{ name = ($name -replace '^runtimepack\.', ''); version = $version }
+}
+ConvertTo-Json -InputObject @($runtimePackages) | Set-Content -LiteralPath (Join-Path $runtimeNotices 'packages.json') -Encoding UTF8
 New-Item -ItemType Directory -Path (Join-Path $bin 'icons') -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $bin 'libraries') -Force | Out-Null
 Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'ui') | Where-Object { $_.Name -ne 'icons' } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $bin 'libraries') -Recurse -Force }
@@ -70,19 +61,15 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ui\icons\LICENSE.txt') -Destina
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ui\icons\SOURCE.json') -Destination (Join-Path $bin 'libraries\licenses\FLUENT-ICONS-SOURCE.json') -Force
 if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'ui\icons\TOOLBAR-SOURCE.json')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ui\icons\TOOLBAR-SOURCE.json') -Destination (Join-Path $bin 'libraries\licenses\FLUENT-TOOLBAR-SOURCE.json') -Force }
 if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'ui\icons\COLOR-SOURCE.json')) { Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ui\icons\COLOR-SOURCE.json') -Destination (Join-Path $bin 'libraries\licenses\FLUENT-COLOR-SOURCE.json') -Force }
-$exporter = Join-Path $bin 'BuildIconLibraries.exe'
-$exportArgs = @('/nologo', '/target:exe', '/platform:x64', '/optimize+', '/codepage:65001', ('/out:' + $exporter), ('/reference:' + (Join-Path $bin 'File Compass.exe')))
-foreach ($reference in $references) { $exportArgs += '/reference:' + (Join-Path $framework $reference) }
-$exportArgs += Join-Path $PSScriptRoot 'BuildIconLibraries.cs'
-& $compiler @exportArgs
-if ($LASTEXITCODE -ne 0) { throw 'Sestavení exportéru ikon selhalo.' }
-$exportConfig = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'FileCompass.exe.config') -Raw)
-Set-Content -LiteralPath ($exporter + '.config') -Value $exportConfig -Encoding UTF8
-$iconProcess = Start-Process -FilePath $exporter -ArgumentList @(('"' + (Join-Path $PSScriptRoot 'ui\icons') + '"'), ('"' + (Join-Path $bin 'icons') + '"'), ('"' + (Join-Path $PSScriptRoot 'assets\file-voyager') + '"')) -WindowStyle Hidden -PassThru -Wait
-if ($iconProcess.ExitCode -ne 0) { throw 'Vytvoření knihoven ikon selhalo.' }
+$exportDirectory = Join-Path $buildInfoDirectory 'icons-tool'
+$appAssembly = Join-Path $assemblyDirectory 'File Compass.dll'
+& $dotnet build (Join-Path $PSScriptRoot 'icon-builder\BuildIconLibraries.csproj') -c Release -o $exportDirectory "-p:FileCompassAssembly=$appAssembly"
+if ($LASTEXITCODE -ne 0) { throw 'Icon exporter build failed.' }
+& $dotnet (Join-Path $exportDirectory 'BuildIconLibraries.dll') (Join-Path $PSScriptRoot 'ui\icons') (Join-Path $bin 'icons') (Join-Path $PSScriptRoot 'assets\file-voyager')
+if ($LASTEXITCODE -ne 0) { throw 'Icon export failed.' }
 & $compiler '/nologo' '/target:library' '/platform:x64' ('/out:' + (Join-Path $bin 'icons\FileCompass.Icons.dll')) ('/win32res:' + (Join-Path $bin 'icons\ApplicationIcons.res')) (Join-Path $PSScriptRoot 'ApplicationIconLibrary.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Sestavení knihovny ikon aplikace selhalo.' }
-Remove-Item -LiteralPath $exporter, ($exporter + '.config'), (Join-Path $bin 'icons\ApplicationIcons.res') -Force
+Remove-Item -LiteralPath (Join-Path $bin 'icons\ApplicationIcons.res') -Force
 # Remove only the former asset directory inside this verified output directory.
 $oldIcons = [IO.Path]::GetFullPath((Join-Path $bin 'ui\icons'))
 if (!$oldIcons.StartsWith($bin.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Neplatná cesta ikon.' }

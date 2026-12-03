@@ -23,8 +23,8 @@ namespace FileCompass {
     string title=w.Title;var oldHeading=FluentUiHeading(content);if(oldHeading!=null)title=oldHeading.Text;
     w.Content=null;var shell=new DockPanel{LastChildFill=true};
     var heading=new DockPanel();var close=new Button{Content="×",FontSize=22,Width=42,Height=34,MinWidth=0,Margin=new Thickness(20,0,0,0),Padding=new Thickness(0),Background=Brushes.Transparent,BorderBrush=FluentTheme.Accent,BorderThickness=new Thickness(1),Foreground=FluentTheme.Text,ToolTip=L.Text("action.close")};close.Click+=delegate{w.Close();};DockPanel.SetDock(close,Dock.Right);heading.Children.Add(close);
-    var caption=new TextBlock{Text=title,FontSize=24,FontWeight=FontWeights.SemiBold,Foreground=FluentTheme.Text,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
-    if(w is NetworkProfileDialog)caption.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Title"){Source=w});
+    var caption=new TextBlock{Tag="fluent-caption",Text=title,FontSize=AppearanceTheme.IsWhite?18:24,FontWeight=AppearanceTheme.IsWhite?FontWeights.Normal:FontWeights.SemiBold,Foreground=FluentTheme.Text,VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
+    if(w is NetworkProfileDialog||w is MediaConverterWindow)caption.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Title"){Source=w});
     var originalHeading = oldHeading?.Parent as Panel;
     var detail = originalHeading?.Children.OfType<FrameworkElement>()
         .FirstOrDefault(element => Equals(element.Tag, "dialog-title-detail"));
@@ -37,7 +37,7 @@ namespace FileCompass {
      captionRows.Children.Add(detail);
      heading.Children.Add(captionRows);
     }
-    var header=new Border{Tag="fluent-title",Background=CompactTheme.PanelSurface,Padding=new Thickness(24,14,22,14),Child=heading,BorderBrush=CompactTheme.Line,BorderThickness=new Thickness(0,0,0,1)};
+    var header=new Border{Tag="fluent-title",Background=FluentColors.TitleSurface,Padding=new Thickness(24,14,22,14),Child=heading,BorderBrush=CompactTheme.Line,BorderThickness=new Thickness(0,0,0,1)};
     header.MouseLeftButtonDown+=delegate(object sender,System.Windows.Input.MouseButtonEventArgs e){if(e.ClickCount==1&&e.OriginalSource is TextBlock)w.DragMove();};DockPanel.SetDock(header,Dock.Top);shell.Children.Add(header);shell.Children.Add(content);
     shell.SizeChanged+=delegate{shell.Clip=new RectangleGeometry(new Rect(0,0,shell.ActualWidth,shell.ActualHeight),15,15);};
     var card=new Border{Tag="fluent-shell",BorderBrush=CompactTheme.Line,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(15),Background=CompactTheme.WhiteSurface,Child=shell};var stage=new Grid{Tag="fluent-stage",Margin=new Thickness(30)};stage.Children.Add(new Border{Tag="fluent-shadow",CornerRadius=new CornerRadius(15),Background=CompactTheme.WhiteSurface,Effect=new DropShadowEffect{BlurRadius=44,ShadowDepth=12,Opacity=.48,Color=Colors.Black}});stage.Children.Add(card);w.Content=stage;
@@ -52,15 +52,15 @@ namespace FileCompass {
   static TextBlock FluentUiHeading(DependencyObject node){foreach(object child in LogicalTreeHelper.GetChildren(node)){var t=child as TextBlock;if(t!=null&&t.FontSize==20&&t.FontWeight==FontWeights.SemiBold)return t;var d=child as DependencyObject;if(d!=null){var result=FluentUiHeading(d);if(result!=null)return result;}}return null;}
   static void Walk(DependencyObject node,Window w){
    var e=node as FrameworkElement;if(e!=null&&Convert.ToString(e.Tag)=="fluent-stage")((Panel)e).Background=Brushes.Transparent;
-   if(e!=null){string tag=Convert.ToString(e.Tag);if(tag=="fluent-title"||tag=="editor-workspace")return;
+   if(e!=null){string tag=Convert.ToString(e.Tag);if(tag=="fluent-title") {foreach(var caption in FluentUiTestsSafe.Children<TextBlock>(e).Where(x=>Convert.ToString(x.Tag)=="fluent-caption")){caption.FontSize=AppearanceTheme.IsWhite?18:24;caption.FontWeight=AppearanceTheme.IsWhite?FontWeights.Normal:FontWeights.SemiBold;caption.Foreground=FluentColors.TitleText;}return;}if(tag=="editor-workspace")return;
     var b=e as Border;if(b!=null){
      if(tag=="fluent-shell"){b.Padding=new Thickness(0);b.Margin=new Thickness(0);b.Effect=null;b.Background=CompactTheme.WhiteSurface;var panel=b.Child as Panel;if(panel!=null)panel.Margin=new Thickness(0);}
-     if(tag=="dialog-split-card"){b.Margin=new Thickness(0);b.Padding=new Thickness(0);b.Background=contentSurface;}
+     if(tag=="dialog-split-card"){b.Margin=new Thickness(0);b.Padding=new Thickness(0);b.Background=AppearanceTheme.IsWhite?CompactTheme.Chrome:contentSurface;}
      if(tag=="dialog-header")b.Visibility=Visibility.Collapsed;
      if(tag=="window-shell"){b.Padding=new Thickness(0);b.Background=CompactTheme.WhiteSurface;}
-     if(tag=="dialog-content-card"||tag=="settings-page-card"||tag=="operation-page-card"){b.Background=contentSurface;b.CornerRadius=new CornerRadius(0);b.Margin=new Thickness(0);}
+     if(tag=="dialog-content-card"||tag=="settings-page-card"||tag=="operation-page-card"){b.Background=AppearanceTheme.IsWhite?CompactTheme.Chrome:contentSurface;b.CornerRadius=new CornerRadius(0);b.Margin=new Thickness(0);}
      if(tag=="dialog-footer"){b.Background=CompactTheme.Chrome;b.Padding=w is CodeEditorWindow?new Thickness(12,8,12,8):new Thickness(20,12,20,12);b.CornerRadius=new CornerRadius(0);b.BorderBrush=FluentColors.SectionLine;b.BorderThickness=new Thickness(0,1,0,0);}
-     if(b.CornerRadius.TopLeft>0&&b.BorderThickness.Left>0&&b.BorderThickness.Bottom>0&&tag!="fluent-shell"){b.BorderBrush=FluentColors.SectionLine;b.BorderThickness=new Thickness(2);b.SnapsToDevicePixels=true;b.UseLayoutRounding=true;}
+     if(b.CornerRadius.TopLeft>0&&b.BorderThickness.Left>0&&b.BorderThickness.Bottom>0&&tag!="fluent-shell"){b.BorderBrush=FluentColors.SectionLine;b.BorderThickness=new Thickness(AppearanceTheme.IsWhite?1:2);b.SnapsToDevicePixels=true;b.UseLayoutRounding=true;}
      if(tag=="dialog-navigation"){b.Background=CompactTheme.Chrome;b.CornerRadius=new CornerRadius(0);b.Margin=new Thickness(0);b.Padding=new Thickness(10,18,10,18);b.Width=210;}
     }
     var spinner=e as NumberSpinner;if(spinner!=null){spinner.Width=104;spinner.Input.Padding=new Thickness(5);spinner.Input.MinWidth=70;}

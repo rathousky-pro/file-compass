@@ -7,7 +7,6 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using System.Web.Script.Serialization;
 using FileCompass.Updating;
 namespace FileCompass {
  internal static class ApplicationUpdatesTests {

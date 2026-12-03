@@ -20,7 +20,7 @@ namespace FileCompass
     public sealed class ProgramSettings
     {
         public string FluentColor = "azure"; public bool FluentNavigationPinned;
-        public string ColorTheme = "Light"; public string WindowBackdrop = "None";
+        public string ColorTheme = "White"; public string WindowBackdrop = "None";
         public string InterfaceMotif = "Clean";
         public string LeftFolder = "", RightFolder = "";
         public bool LeftPanelEmpty,RightPanelEmpty;

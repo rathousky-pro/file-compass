@@ -7,7 +7,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
 using System.Xml;
 namespace FileCompass {
  public sealed class ContentMatch {public long Line;public string Location,Snippet;}

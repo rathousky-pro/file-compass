@@ -10,6 +10,6 @@ namespace FileCompass {
    var focus=new Trigger{Property=UIElement.IsKeyboardFocusedProperty,Value=true};focus.Setters.Add(new Setter(Border.BorderBrushProperty,FluentTheme.Accent,"Frame"));template.Triggers.Add(focus);
    var disabled=new Trigger{Property=UIElement.IsEnabledProperty,Value=false};disabled.Setters.Add(new Setter(UIElement.OpacityProperty,.45));template.Triggers.Add(disabled);return template;
   }
-  internal static void Refresh(Button button){bool active=(bool)button.GetValue(ActiveProperty);button.Template=Template;button.Background=active?CompactTheme.ThemeBrush("#DDEDFC"):CompactTheme.PanelSurface;button.BorderBrush=active?FluentTheme.Accent:CompactTheme.Line;button.Foreground=active?FluentTheme.Accent:FluentTheme.Text;}
+  internal static void Refresh(Button button){bool active=(bool)button.GetValue(ActiveProperty);button.Template=Template;button.Background=active?CompactTheme.ThemeBrush("#DDEDFC"):CompactTheme.PanelSurface;button.BorderBrush=active?FluentTheme.Accent:CompactTheme.ControlLine;button.Foreground=active?FluentTheme.Accent:FluentTheme.Text;}
  }
 }

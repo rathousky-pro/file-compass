@@ -36,7 +36,7 @@ namespace FileCompass
             acl.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User, PipeAccessRights.FullControl, AccessControlType.Allow));
             using (PluginIntegrity.Acquire(@"7zip\7z.dll"))
             using (var scratch = new ArchiveTemp())
-            using (var pipe = new NamedPipeServerStream(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 4096, 4096, acl))
+            using (var pipe = NamedPipeServerStreamAcl.Create(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 4096, 4096, acl))
             using (var job = new ArchiveProcessJob(settings.MaximumMemoryMiB))
             using (var child = Process.Start(WorkerStart(name)))
             {

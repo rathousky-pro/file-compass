@@ -8,7 +8,9 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+#if !MODERN_DOTNET
 using System.Web.Script.Serialization;
+#endif
 namespace FileCompass.Updating {
  public sealed class ReleaseFile { public string Relative,Hash; public long Size; }
  public sealed class ReleaseManifest { public int Format=1;public string Version,Channel,Build;public List<ReleaseFile> Files=new List<ReleaseFile>(); }

@@ -10,7 +10,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
 namespace FileCompass {
  public sealed class VendorUpdate {
     public string Id,Name,Version,Url,Hash,FileName,Source,Notes,Error,Build,Channel;

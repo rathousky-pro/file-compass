@@ -35,7 +35,7 @@ namespace FileCompass {
                 var style=new Style(type,resources[type] as Style);var trigger=Trigger();
                 trigger.Setters.Add(new Setter(Control.TemplateProperty,buttonTemplate));
                 trigger.Setters.Add(new Setter(Control.BackgroundProperty,CompactTheme.WhiteSurface));
-                trigger.Setters.Add(new Setter(Control.BorderBrushProperty,CompactTheme.Line));
+                trigger.Setters.Add(new Setter(Control.BorderBrushProperty,CompactTheme.ControlLine));
                 trigger.Setters.Add(new Setter(Control.BorderThicknessProperty,new Thickness(1)));trigger.Setters.Add(new Setter(Control.FocusVisualStyleProperty,null));
                 style.Triggers.Add(trigger);resources[type]=style;
             }
@@ -75,7 +75,7 @@ namespace FileCompass {
             if(node is FrameworkElement && (Convert.ToString(((FrameworkElement)node).Tag)=="editor-workspace"||Convert.ToString(((FrameworkElement)node).Tag)=="fluent-drawer"||Convert.ToString(((FrameworkElement)node).Tag)=="fluent-title"||Convert.ToString(((FrameworkElement)node).Tag)=="fluent-shadow"))return;
             var element=node as FrameworkElement;
             if(element!=null&&element.TemplatedParent==null){
-                if((node is TextBox||node is PasswordBox||node is ComboBox)&&Convert.ToString(element.Tag)!="drive-selector"){var input=(Control)node;Set(state,input,Control.TemplateProperty,CleanFieldTemplates.For(node is ComboBox?typeof(ComboBox):node is PasswordBox?typeof(PasswordBox):typeof(TextBox)));Set(state,input,FrameworkElement.UseLayoutRoundingProperty,true);Set(state,input,UIElement.SnapsToDevicePixelsProperty,true);}
+                if((node is TextBox||node is PasswordBox||node is ComboBox)&&Convert.ToString(element.Tag)!="drive-selector"){var input=(Control)node;Set(state,input,Control.BorderThicknessProperty,AppearanceTheme.IsWhite?new Thickness(1):new Thickness(1,1,1,2));Set(state,input,Control.TemplateProperty,CleanFieldTemplates.For(node is ComboBox?typeof(ComboBox):node is PasswordBox?typeof(PasswordBox):typeof(TextBox)));Set(state,input,FrameworkElement.UseLayoutRoundingProperty,true);Set(state,input,UIElement.SnapsToDevicePixelsProperty,true);}
                 var button=node as Button;
                 if(button!=null&&Convert.ToString(button.Tag)!="panel-tab"&&Convert.ToString(button.Tag)!="panel-tab-close"){
                     bool primary=button.IsDefault||(button is Wpf.Ui.Controls.Button&&((Wpf.Ui.Controls.Button)button).Appearance==Wpf.Ui.Controls.ControlAppearance.Primary);
@@ -83,17 +83,17 @@ namespace FileCompass {
                     Set(state,button,Control.TemplateProperty,buttonTemplate);
                     Set(state,button,PrimaryProperty,primary);Set(state,button,DestructiveProperty,DestructiveCaption(Convert.ToString(button.Content))||DestructiveCaption(Convert.ToString(button.ToolTip)));
                     Set(state,button,FrameworkElement.UseLayoutRoundingProperty,true);
-                    if(Convert.ToString(button.Tag).StartsWith("drive:",StringComparison.Ordinal)||Convert.ToString(button.Tag)=="panel-breadcrumb"){} else if(toolbar||!primary){Set(state,button,Control.BackgroundProperty,toolbar&&Convert.ToString(button.Tag)!="function-key"?CompactTheme.PanelSurface:CompactTheme.WhiteSurface);Set(state,button,Control.ForegroundProperty,FluentTheme.Text);Set(state,button,Control.BorderBrushProperty,CompactTheme.Line);}
+                    if(Convert.ToString(button.Tag).StartsWith("drive:",StringComparison.Ordinal)||Convert.ToString(button.Tag)=="panel-breadcrumb"){} else if(toolbar||!primary){Set(state,button,Control.BackgroundProperty,toolbar&&Convert.ToString(button.Tag)!="function-key"?CompactTheme.PanelSurface:CompactTheme.WhiteSurface);Set(state,button,Control.ForegroundProperty,FluentTheme.Text);Set(state,button,Control.BorderBrushProperty,CompactTheme.ControlLine);}
                     else{Set(state,button,Control.BackgroundProperty,FluentTheme.Accent);Set(state,button,Control.ForegroundProperty,Brushes.White);}
                     if(primary){Set(state,button,Control.BackgroundProperty,FluentColors.ActionAccent);Set(state,button,Control.BorderBrushProperty,FluentColors.ActionAccent);Set(state,button,Control.ForegroundProperty,Brushes.White);}
                     if((bool)button.GetValue(DestructiveProperty))Set(state,button,Control.ForegroundProperty,Brushes.White);
                     Set(state,button,Control.BorderThicknessProperty,new Thickness(1));Set(state,button,Control.FocusVisualStyleProperty,null);Set(state,button,UIElement.SnapsToDevicePixelsProperty,true);Set(state,button,FrameworkElement.UseLayoutRoundingProperty,true);
                     if(Convert.ToString(button.Tag)=="function-key")Set(state,button,ContentControl.ContentTemplateProperty,FunctionKeyIcons.KeyCaption);
                                         if(Convert.ToString(button.Tag)=="archive-summary"){
-                        Set(state,button,Control.BackgroundProperty,CompactTheme.ThemeBrush("#ECF3FA"));Set(state,button,Control.ForegroundProperty,FluentTheme.Muted);Set(state,button,Control.BorderBrushProperty,CompactTheme.Line);Set(state,button,FrameworkElement.HeightProperty,35.0);Set(state,button,Control.PaddingProperty,new Thickness(10,4,10,4));Set(state,button,FrameworkElement.MarginProperty,new Thickness(0,0,6,0));
+                        Set(state,button,Control.BackgroundProperty,CompactTheme.ThemeBrush("#ECF3FA"));Set(state,button,Control.ForegroundProperty,FluentTheme.Muted);Set(state,button,Control.BorderBrushProperty,CompactTheme.ControlLine);Set(state,button,FrameworkElement.HeightProperty,35.0);Set(state,button,Control.PaddingProperty,new Thickness(10,4,10,4));Set(state,button,FrameworkElement.MarginProperty,new Thickness(0,0,6,0));
                     }
                     if(System.Windows.Automation.AutomationProperties.GetAutomationId(button)=="CleanMore"){
-                        Set(state,button,Control.BackgroundProperty,CompactTheme.ThemeBrush("#ECF3FA"));Set(state,button,Control.ForegroundProperty,FluentTheme.Accent);Set(state,button,Control.BorderBrushProperty,CompactTheme.Line);Set(state,button,FrameworkElement.HeightProperty,30.0);Set(state,button,Control.PaddingProperty,new Thickness(12,3,12,3));
+                        Set(state,button,Control.BackgroundProperty,CompactTheme.ThemeBrush("#ECF3FA"));Set(state,button,Control.ForegroundProperty,FluentTheme.Accent);Set(state,button,Control.BorderBrushProperty,CompactTheme.ControlLine);Set(state,button,FrameworkElement.HeightProperty,30.0);Set(state,button,Control.PaddingProperty,new Thickness(12,3,12,3));
                     }
                     if(Convert.ToString(button.Tag)=="toolbar-action")FluentToolbarUx.Refresh(button);
                     var ui=button as Wpf.Ui.Controls.Button;if(ui!=null)Set(state,ui,Wpf.Ui.Controls.Button.CornerRadiusProperty,new CornerRadius(6));
@@ -116,7 +116,7 @@ namespace FileCompass {
                 if(border!=null){string role=Convert.ToString(border.Tag);
                     if(role=="main-toolbar-frame"){Set(state,border,Border.BackgroundProperty,CompactTheme.PanelSurface);Set(state,border,Border.BorderThicknessProperty,new Thickness(0,1,0,1));Set(state,border,Border.CornerRadiusProperty,new CornerRadius(0));Set(state,border,FrameworkElement.MarginProperty,new Thickness(0));Set(state,border,Border.PaddingProperty,new Thickness(12,10,12,10));}
                     if(role=="dialog-header"||role=="dialog-footer"||role=="dialog-content-card"||role=="operation-page-card"||role=="settings-page-card"){
-                        Set(state,border,Border.BackgroundProperty,role=="dialog-header"||role=="dialog-footer"?CompactTheme.PanelSurface:CompactTheme.WhiteSurface);Set(state,border,Border.BorderThicknessProperty,new Thickness(0));Set(state,border,Border.CornerRadiusProperty,new CornerRadius(6));Set(state,border,FrameworkElement.MarginProperty,new Thickness(0));
+                        Set(state,border,Border.BackgroundProperty,AppearanceTheme.IsWhite?CompactTheme.Chrome:role=="dialog-header"||role=="dialog-footer"?CompactTheme.PanelSurface:CompactTheme.WhiteSurface);Set(state,border,Border.BorderThicknessProperty,new Thickness(0));Set(state,border,Border.CornerRadiusProperty,new CornerRadius(6));Set(state,border,FrameworkElement.MarginProperty,new Thickness(0));
                     }
                     if(role=="preview-header-card"||role=="preview-content-card"||border is ActivityTile){Set(state,border,Border.BackgroundProperty,CompactTheme.WhiteSurface);Set(state,border,Border.CornerRadiusProperty,new CornerRadius(10));}
                     if(role=="dialog-split-card"){Set(state,border,Border.BackgroundProperty,WindowGlass.Layer(window));Set(state,border,Border.BorderThicknessProperty,new Thickness(0));Set(state,border,FrameworkElement.MarginProperty,new Thickness(8,0,8,0));}

@@ -15,6 +15,7 @@ namespace FileCompass
         public static readonly Brush ChromeLine = ThemeBrush("#BCC3CD");
         public static readonly Brush Surface = ThemeBrush("#F3F4F7");
         public static readonly Brush Line = ThemeBrush("#DDDFE5");
+        public static readonly Brush ControlLine = ThemeBrush("#AEB4BD");
         public static readonly Brush ActivePath = ThemeBrush("#C4D9EE");
         public static readonly Brush SortedHeader = ThemeBrush("#E3EEF9");
         public static readonly Brush InactivePath = PanelSurface;
@@ -35,7 +36,7 @@ namespace FileCompass
         {
             button.Height = 34; button.MinWidth = 30; button.MinHeight = 0;
             button.Margin = new Thickness(3, 3, 3, 3); button.Padding = new Thickness(8, 4, 8, 4);
-            button.Background = CompactTheme.WhiteSurface; button.BorderBrush = Line;
+            button.Background = CompactTheme.WhiteSurface; button.BorderBrush = ControlLine;
             button.UseLayoutRounding = true; button.SnapsToDevicePixels = true;
         }
         public static Image DriveIcon(bool network, bool connected = true)

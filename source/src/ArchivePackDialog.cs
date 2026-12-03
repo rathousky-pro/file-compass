@@ -36,7 +36,7 @@ namespace FileCompass
             var compressionGroup=OperationDialogLayout.Group(body,L.Text("operation.format"));
             var settingsRow=new Grid();settingsRow.ColumnDefinitions.Add(new ColumnDefinition());settingsRow.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(140)});compressionGroup.Children.Add(settingsRow);
             var formatPanel=new StackPanel{Margin=new Thickness(0,0,12,0)};settingsRow.Children.Add(formatPanel);OperationDialogLayout.Label(formatPanel,L.Text("archive.archiverLabel"));
-            var formats=new ComboBox{ItemsSource=new[]{"ZIP","7-ZIP","RAR*","TAR","GZ","ARJ*","LHA*","ISO"},SelectedIndex=0};formatPanel.Children.Add(formats);
+            var formats=new ComboBox{ItemsSource=new[]{"ZIP","7-ZIP","RAR*","TAR","GZ","ARJ*","LHA*","ISO"},SelectedIndex=0};formatPanel.Children.Add(SegmentedChoices.Create(formats));
             var levelPanel=new StackPanel();Grid.SetColumn(levelPanel,1);settingsRow.Children.Add(levelPanel);OperationDialogLayout.Label(levelPanel,L.Text("archive.compressionLevelLabel"));
             var level=new ComboBox();for(int i=0;i<=9;i++)level.Items.Add(i);level.SelectedIndex=6;level.ToolTip=L.Text("archive.memoryPolicy");levelPanel.Children.Add(level);
             var contents=OperationDialogLayout.Group(body,L.Text("operation.contents"));

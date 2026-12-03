@@ -379,6 +379,9 @@ namespace FileCompass
 
         void Sort()
         {
+#if APP_TESTS
+            using var sortProbe = PanelPerformanceProbeTests.Stage("sort.total");
+#endif
             if (List.ItemsSource != null) foreach (Entry entry in List.ItemsSource) entry.ApplyNameSettings(folderBrackets, fullNameTooltips);
             var collection = CollectionViewSource.GetDefaultView(List.ItemsSource) as ListCollectionView;
             if (collection != null)
@@ -400,7 +403,7 @@ namespace FileCompass
             }
         }
 
-        public void Highlight(bool active) { bool changed=IsActivePanel!=active;IsActivePanel = active;panelRole.Text=L.Text(active?"panel.activeRole":"panel.targetRole"); BorderThickness=new Thickness(AppearanceTheme.IsClean?(active?3:2):AppearanceTheme.IsBalanced?1:2);BorderBrush = AppearanceTheme.IsClean ? active?CompactTheme.ThemeBrush("#146DCC"):CompactTheme.ThemeBrush("#C6D8F5") : active ? (AppearanceTheme.IsBalanced ? CompactTheme.ThemeBrush("#79A9DF") : FluentTheme.Accent) : CompactTheme.ChromeLine; address.Background = active ? CompactTheme.ActivePath : CompactTheme.InactivePath; crumbs.Background = address.Background; RefreshCleanNavigation(); foreach (GridViewColumn column in view.Columns) { var header = column.Header as GridViewColumnHeader; if (header != null) header.Background = !AppearanceTheme.IsClean && active && (string)header.Tag == sortProperty ? CompactTheme.SortedHeader : CompactTheme.WhiteSurface; } address.Foreground = active ? FluentTheme.Accent : FluentTheme.Text; crumbs.SetValue(TextBlock.ForegroundProperty, active ? FluentTheme.Accent : FluentTheme.Text);if(changed)UpdateStatus(); }
+        public void Highlight(bool active) { bool changed=IsActivePanel!=active;IsActivePanel = active;panelRole.Text=L.Text(active?"panel.activeRole":"panel.targetRole"); BorderThickness=new Thickness(AppearanceTheme.IsWhite?1:AppearanceTheme.IsClean?(active?3:2):AppearanceTheme.IsBalanced?1:2);BorderBrush = AppearanceTheme.IsWhite ? active?FluentTheme.Accent:CompactTheme.Line : AppearanceTheme.IsClean ? active?CompactTheme.ThemeBrush("#146DCC"):CompactTheme.ThemeBrush("#C6D8F5") : active ? (AppearanceTheme.IsBalanced ? CompactTheme.ThemeBrush("#79A9DF") : FluentTheme.Accent) : CompactTheme.ChromeLine; address.Background = active ? CompactTheme.ActivePath : CompactTheme.InactivePath; crumbs.Background = address.Background; RefreshCleanNavigation(); foreach (GridViewColumn column in view.Columns) { var header = column.Header as GridViewColumnHeader; if (header != null) header.Background = !AppearanceTheme.IsClean && active && (string)header.Tag == sortProperty ? CompactTheme.SortedHeader : CompactTheme.WhiteSurface; } address.Foreground = active ? FluentTheme.Accent : FluentTheme.Text; crumbs.SetValue(TextBlock.ForegroundProperty, active ? FluentTheme.Accent : FluentTheme.Text);if(changed)UpdateStatus(); }
         void ShowPath() { address.Text = CurrentPath == null ? "" : IsRemote || IsArchive || IsExt ? DisplayPath : CurrentPath.TrimEnd('\\') + "\\*.*"; }
         public void Navigate(string path, bool remember)
         {
@@ -447,7 +450,11 @@ namespace FileCompass
                 if(LocalRowsForTests!=null)return LocalRowsForTests(path,token);
 #endif
                 var folder = new DirectoryInfo(path);
+#if APP_TESTS
+                using var rowsProbe = PanelPerformanceProbeTests.Stage("rows.total");
+#endif
                 var rows = new List<Entry>();
+                bool localIcons = !DesktopIcons.NetworkPath(path);
                 if (folder.Parent != null) rows.Add(new Entry { Name = "[..]", FullPath = folder.Parent.FullName, IsDirectory = true, IsParent = true, Icon = DesktopIcons.FileIcon("", true) });
                 foreach (var child in folder.EnumerateFileSystemInfos())
                 {
@@ -457,7 +464,7 @@ namespace FileCompass
                     rows.Add(new Entry { Name = dir ? "[" + child.Name + "]" : extension.Length == 0 ? child.Name : Path.GetFileNameWithoutExtension(child.Name),
                         Extension = extension.TrimStart('.'), FullPath = child.FullName, IsDirectory = dir,
                         IsHidden = (child.Attributes & FileAttributes.Hidden) != 0, IsSystem = (child.Attributes & FileAttributes.System) != 0,
-                        Icon = DesktopIcons.FileIcon(child.FullName, dir), IsLink = (child.Attributes & FileAttributes.ReparsePoint) != 0,
+                        Icon = DesktopIcons.FileIcon(child.FullName, dir, localIcons), IsLink = (child.Attributes & FileAttributes.ReparsePoint) != 0,
                         IsMarked = keepMarks.Contains(child.FullName),
                         Bytes = dir ? 0 : ((FileInfo)child).Length, ModifiedTime = child.LastWriteTime,
                         Modified = child.LastWriteTime.ToString("dd.MM.yyyy HH:mm"), Attributes = AttributeText(child.Attributes) });
@@ -470,6 +477,9 @@ namespace FileCompass
                 var loadedRows = await load.ConfigureAwait(false);
                 await Dispatcher.InvokeAsync(delegate
                 {
+#if APP_TESTS
+                    using var uiProbe = PanelPerformanceProbeTests.Stage("ui.apply-rows");
+#endif
                     if (version != navigationVersion || token.IsCancellationRequested) return;
                 if (IsArchive) { CloseArchiveContext(); history.Clear(); forwardHistory.Clear(); }
                 if (IsRemote) { RememberRemote(); Remote = null; history.Clear(); forwardHistory.Clear(); }
@@ -626,15 +636,15 @@ namespace FileCompass
 
         class EntryComparer : IComparer
         {
-            readonly string property; readonly int direction; readonly bool natural, foldersByName;
-            public EntryComparer(string property, bool descending, bool natural, bool foldersByName) { this.property = property; this.natural = natural; this.foldersByName = foldersByName; direction = descending ? -1 : 1; }
+            readonly string property, metadataKey; readonly int direction; readonly bool natural, foldersByName;
+            public EntryComparer(string property, bool descending, bool natural, bool foldersByName) { this.property = property; this.natural = natural; this.foldersByName = foldersByName; direction = descending ? -1 : 1; metadataKey = MetadataColumn.IsSort(property) ? property.Substring(5) : null; }
             public int Compare(object x, object y)
             {
                 var a = (Entry)x; var b = (Entry)y;
                 if (a.IsParent != b.IsParent) return a.IsParent ? -1 : 1;
                 if (a.IsDirectory != b.IsDirectory) return a.IsDirectory ? -1 : 1;
                 if (foldersByName && a.IsDirectory) return FileBehavior.CompareNames(a.FullName, b.FullName, natural) * direction;
-                if (MetadataColumn.IsSort(property)) return MetadataColumn.Compare(a, b, property.Substring(5), direction, natural); int result = property == "ComparisonLabel" ? a.Difference.CompareTo(b.Difference) : property == "FlatLocation" ? FileBehavior.CompareNames(a.FlatLocation ?? "", b.FlatLocation ?? "", natural) : property == "Size" ? a.Bytes.CompareTo(b.Bytes) : property == "Modified" ? a.ModifiedTime.CompareTo(b.ModifiedTime) :
+                if (metadataKey != null) return MetadataColumn.Compare(a, b, metadataKey, direction, natural); int result = property == "ComparisonLabel" ? a.Difference.CompareTo(b.Difference) : property == "FlatLocation" ? FileBehavior.CompareNames(a.FlatLocation ?? "", b.FlatLocation ?? "", natural) : property == "Size" ? a.Bytes.CompareTo(b.Bytes) : property == "Modified" ? a.ModifiedTime.CompareTo(b.ModifiedTime) :
                     FileBehavior.CompareNames(property == "Extension" ? a.Extension : property == "Attributes" ? a.Attributes : a.FullName,
                         property == "Extension" ? b.Extension : property == "Attributes" ? b.Attributes : b.FullName, natural);
                 return (result == 0 ? FileBehavior.CompareNames(a.FullName, b.FullName, natural) : result) * direction;

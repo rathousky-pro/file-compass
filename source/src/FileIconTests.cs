@@ -15,6 +15,8 @@ var folder=DesktopIcons.FileIcon("virtual-folder",true);var colors=Pixels(folder
 var unknown=DesktopIcons.FileIcon("unknown.filecompass_unknown_type",false);
 foreach(string ext in new[]{"rar","zip","7z","tar","gz","arj","cab","iso","pdf","docx","xlsx","txt","md","cs","json","jpg","png","mp3","mp4","html","lnk","ico","exe","filecompass_unknown_type"}){
 string path=Path.Combine(root,"sample."+ext);File.WriteAllText(path,"");var icon=DesktopIcons.FileIcon(path,false);if(icon==null||!icon.IsFrozen)throw new Exception("Missing/non-frozen icon: "+ext);
+if(!Object.ReferenceEquals(icon,DesktopIcons.FileIcon(path,false,true)))throw new Exception("Enumerated local file changes its cached icon: "+ext);
+if(!Object.ReferenceEquals(DesktopIcons.FileIcon("remote."+ext,false),DesktopIcons.FileIcon(@"\\offline.invalid\folder\remote."+ext,false,false)))throw new Exception("Enumerated network file changes its association icon: "+ext);
 if(new[]{"rar","zip","7z","tar","gz","arj","cab","iso"}.Contains(ext)&&Pixels(icon).SequenceEqual(Pixels(unknown)))throw new Exception("Generic archive icon: "+ext);
 var row=new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(10)};row.Children.Add(new Image{Source=icon,Width=24,Height=24});row.Children.Add(new TextBlock{Text="."+ext,Margin=new Thickness(8,0,0,0),VerticalAlignment=VerticalAlignment.Center});panel.Children.Add(row);checks.Add("loaded ."+ext+(Pixels(icon).SequenceEqual(Pixels(unknown))?" (system generic)":" (type-specific)"));
 }

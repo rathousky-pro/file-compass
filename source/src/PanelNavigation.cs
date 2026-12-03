@@ -492,18 +492,34 @@ namespace FileCompass
             }
         }
         internal void FocusAddress() { address.Visibility=Visibility.Visible;RefreshCleanNavigation();address.Focus(); address.SelectAll(); }
-        internal static string EntryName(Entry entry) { return entry.IsDirectory ? entry.Name != null && entry.Name.StartsWith("[", StringComparison.Ordinal) && entry.Name.EndsWith("]", StringComparison.Ordinal) ? entry.Name.Substring(1, entry.Name.Length - 2) : entry.Name : entry.Name + (String.IsNullOrEmpty(entry.Extension) ? "" : "." + entry.Extension); }
+        internal static string EntryName(Entry entry) { return entry.FullName; }
+        internal static string BuildEntryName(Entry entry) { return entry.IsDirectory ? entry.Name != null && entry.Name.StartsWith("[", StringComparison.Ordinal) && entry.Name.EndsWith("]", StringComparison.Ordinal) ? entry.Name.Substring(1, entry.Name.Length - 2) : entry.Name : entry.Name + (String.IsNullOrEmpty(entry.Extension) ? "" : "." + entry.Extension); }
+        string preparedQuickQuery, quickTagQuery;
+        System.Text.RegularExpressions.Regex[] quickMasks;
+        void PrepareQuickQuery(string query) {
+            if (String.Equals(preparedQuickQuery, query, StringComparison.Ordinal)) return;
+            preparedQuickQuery = query;
+            quickTagQuery = query.StartsWith("#", StringComparison.Ordinal) ? query.Substring(1) : null;
+            quickMasks = quickTagQuery == null && (query.IndexOf('*') >= 0 || query.IndexOf('?') >= 0) ? BuildMasks(query) : null;
+        }
         internal bool MatchesFilter(object value)
         {
             var item = value as Entry; if (item == null || item.IsParent) return true;
             if ((!showHiddenFiles && item.IsHidden) || (!showSystemFiles && item.IsSystem) || !MatchesComparison(item)) return false;
             if (quickMode.SelectedIndex == 1 || String.IsNullOrEmpty(quickText.Text)) return true;
-            string query = quickText.Text; if (query.StartsWith("#")) return item.TagNames.Any(x => x.IndexOf(query.Substring(1), StringComparison.CurrentCultureIgnoreCase) >= 0); return query.IndexOfAny(new[] { '*', '?' }) >= 0 ? MaskMatches(EntryName(item), query) : EntryName(item).IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0;
+            string query = quickText.Text; PrepareQuickQuery(query);
+            if (quickTagQuery != null) { foreach (string tag in item.TagNames) if (tag.IndexOf(quickTagQuery, StringComparison.CurrentCultureIgnoreCase) >= 0) return true; return false; }
+            if (quickMasks != null) { foreach (var mask in quickMasks) if (mask.IsMatch(item.FullName)) return true; return false; }
+            return item.FullName.IndexOf(query, StringComparison.CurrentCultureIgnoreCase) >= 0;
         }
+        static System.Text.RegularExpressions.Regex[] BuildMasks(string mask) { return mask.Split(';').Select(x => new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(x.Trim() == "*.*" ? "*" : x.Trim()).Replace("\\*", ".*").Replace("\\?", ".") + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)).ToArray(); }
         internal static bool MaskMatches(string name, string mask) { return mask.Split(';').Any(x => System.Text.RegularExpressions.Regex.IsMatch(name, "^" + System.Text.RegularExpressions.Regex.Escape(x.Trim() == "*.*" ? "*" : x.Trim()).Replace("\\*", ".*").Replace("\\?", ".") + "$", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant)); }
         internal void SetQuickFilter(string text) { quickText.Text = text ?? ""; quickBar.Visibility = UnifiedQuickSearch||String.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;if(QuickFilterChanged!=null)QuickFilterChanged(this); }
         void ApplyQuickFilter()
         {
+#if APP_TESTS
+            using var filterProbe = PanelPerformanceProbeTests.Stage("filter.total");
+#endif
             if (List.ItemsSource == null) return;
             var cursor = List.SelectedItem as Entry; var collection = System.Windows.Data.CollectionViewSource.GetDefaultView(List.ItemsSource); collection.Filter = MatchesFilter;
             if (quickMode.SelectedIndex == 1 && !String.IsNullOrEmpty(quickText.Text)) { var found = List.Items.Cast<Entry>().FirstOrDefault(x => !x.IsParent && EntryName(x).StartsWith(quickText.Text, StringComparison.CurrentCultureIgnoreCase)); if (found != null) List.SelectedItem = found; }

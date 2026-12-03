@@ -45,7 +45,9 @@ $signature = Get-AuthenticodeSignature -LiteralPath $exe
 if ($signature.Status -ne 'Valid' -and $signature.Status -ne 'NotSigned') { throw 'Invalid Authenticode signature on release executable.' }
 $signed = $signature.Status -eq 'Valid'
 if ([version]$releaseVersion -ge [version]'0.9.8' -and !$signed) { throw 'Release 0.9.8 and later require a valid Authenticode signature before packaging.' }
-& (Join-Path $PSScriptRoot 'New-DependencySbom.ps1') -OutputPath (Join-Path $central 'file-compass.cdx.json')
+$runtimeInventory = Join-Path $central 'dotnet\packages.json'
+if (!(Test-Path -LiteralPath $runtimeInventory -PathType Leaf)) { $runtimeInventory = '' }
+& (Join-Path $PSScriptRoot 'New-DependencySbom.ps1') -OutputPath (Join-Path $central 'file-compass.cdx.json') -RuntimeInventory $runtimeInventory
 $tag = 'v'+$releaseVersion+$(if($channel){'-'+$channel})+'-build.'+$buildId
 $manifestName = 'file-compass-release.json'
 $files = @()

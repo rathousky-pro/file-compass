@@ -81,6 +81,8 @@ Text search defaults to a zero (unlimited) source size limit and streams ordinar
 
 The metadata editor is available from the top toolbar's Tools menu, the Media menu, the file context menu and batch rename. It shows and edits audio or image fields for the selected files, offers filename patterns, and previews changes before writing. Music files can also use a front cover. A mixed selection is separated into Music and Images. Batch edits affect only fields explicitly changed; the clear button removes an individual field.
 
+Its Files and quick settings page places common fields above the list. More expands left navigation to full metadata/technical details and filename parsing. Shared fields and selection survive page changes; drafts are written only with Write metadata. Batch rename uses the same navigation pattern: Template and preview has clickable token examples with literal syntax, while find/replace and numbering/presets have their own pages. Token buttons insert at the caret or replace selected text; preview and Undo retain their existing behavior.
+
 Media / Metadata from file names previews a pattern against file names without extensions. For audio use `[MP3.Artist] - [MP3.Track] - [MP3.Title]`; MP3 tokens also represent supported other audio containers. For pictures use `[EXIF.Date]_[EXIF.Time] - [Image.Title]`. Dates accept `yyyy-MM-dd` or `yyyyMMdd`, times `HH-mm-ss` or `HHmmss`. `[Ignore]` skips a segment; variable fields require literal separators.
 
 Existing values are retained unless Replace existing metadata is enabled. Only previewed changes are written, using a temporary copy and post-save field verification. An exact original `.filecompass-metadata-<id>.bak` is retained beside every successfully replaced file. Preserve those backups until satisfied with the result. Unsupported writes fail without replacing the original. Files changed after preview, read-only files and linked paths are rejected. Limits: 500 files per batch and 1 GB per source. The feature works with local and mounted network paths.
@@ -95,7 +97,7 @@ Rename templates now accept `[File.Created]`, `[File.Modified]` and `[File.Acces
 
 ## Batch image dimensions
 
-Select images and open the media converter. Use Size and rotation in its left navigation for dimensions, rotation, All landscape or All portrait. Choose Keep original format when only editing geometry. Output names use _converted with a collision number; originals and existing outputs are preserved.
+Select images and open the media converter. Use the Size section of the single form for dimensions, rotation, All landscape or All portrait. Choose Keep original format when only editing geometry. Output names use _converted with a collision number; originals and existing outputs are preserved.
 
 In addition to longest edge and percentage, choose exact width × height, width only, or height only. A single side computes the other after EXIF orientation and rotation. All landscape / All portrait rotates only mismatched images; longest-edge limits follow the resulting orientation and exact dimensions swap to match it. Longest-edge mode only shrinks; explicit dimensions can enlarge. Pixel/frame budgets are bounded; metadata preservation depends on the chosen format and options.
 
@@ -115,7 +117,7 @@ Převodník umožňuje zvolit 1, 2, 3, 4, 6 nebo 8 souběžně zpracovávaných 
 
 Náhledy dokumentů: HTML a JavaScript pro DOCX a tabulky jsou přibalené jako prostředky v `preview/preview.dll`; na disk se při prohlížení nerozbalují. Samostatně zůstává nativní `WebView2Loader.dll` a licenční texty. PDF a HTML nadále vykresluje WebView2. Obrazové náhledy WPF se tímto balením nemění.
 
-Převodník používá jednoduché levé záložky Nastavení převodu, Rozměry a otočení nebo zvukové volby rychlosti/délky a Pokročilé. Více/Méně rozbalí navigaci. Obrázky i zvuk nabízejí Ponechat formát pro každý vstup zvlášť. Cílová složka, souběžnost a fronta jsou společné; průběh a akce zůstávají dole. Pole se vzorem názvu v metadata nástrojích nabízí po kliknutí nebo Alt+šipka dolů seznam platných příkazů.
+Převodník se otevírá na stránce Soubory a rychlé volby s formátem, kvalitou/datovým tokem a cílem nad velkým seznamem. Více dole vlevo rozbalí levou navigaci; Podrobné nastavení obsahuje úplné parametry bez seznamu, včetně souběžnosti. Hodnoty i výběr souborů se zachovávají. Méně sbalí navigaci a vrátí seznam. Spodní akce jsou společné pro obě stránky. Pole se vzorem názvu v metadata nástrojích nabízí po kliknutí nebo Alt+šipka dolů seznam platných příkazů.
 
 Režim datového toku se vybírá samostatně: MP3 nabízí CBR, ABR s cílovým průměrem a VBR podle kvality (0 nejlepší až 9 nejnižší). AAC a Vorbis nabízejí cílový průměr ABR nebo kvalitu VBR; u Vorbis je vyšší číslo kvalitnější (−1 až 10), u AAC také vyšší. Opus podporuje CBR, VBR a omezené CVBR s cílovým bitrate. Skutečný průměr závisí na obsahu a délce nahrávky. Neaktivní pole se nezohledňují při kódování. Pokročilé volby pro obrázky i zvuk jsou ve společné sekci pod zarovnanými základními poli. Detailní okénko cílového názvu pod seznamem bylo odstraněno; dlouhé stavy jsou dostupné v nápovědě buněk.
 
@@ -123,7 +125,7 @@ Režim datového toku se vybírá samostatně: MP3 nabízí CBR, ABR s cílovým
 
 F3 and Ctrl+Q render CSV/TSV/TAB/PSV in a read-only native table. The shared bounded parser detects comma, semicolon, tab and pipe outside quoted fields, honors `sep=`, and preserves escaped quotes, multiline values, trailing empty cells and leading zeros. Manual separator selection also supports colon; headers can be disabled. Source text remains available through the formatted-preview toggle. Local and remote text previews use the same parser; encoding follows the preview selector/BOM. Limits: 128 KiB source, 2,000 records, 128 columns, 100,000 cells, 16,384 characters per cell. Truncation is reported; unfinished final records are omitted.
 
-Media converter layout: Conversion settings and Advanced are separate tabs without a nested settings ScrollViewer. Destination and parallelism remain below both tabs. Queue column widths are recomputed from the grid width, reserving vertical scrollbar space; long text uses ellipsis and tooltips. Column dragging is disabled to keep the last column visible.
+Media converter layout: Files and quick settings shows format, quality/bitrate and destination over a large file list. More at the bottom left expands the left navigation; Detailed settings contains the full parameter form without a file list, including parallelism. Both pages use the same control instances and preserve selected files. Closing the navigation returns to files; starting conversion shows file progress. The action footer is shared and pinned. Queue column widths are recomputed from the grid width, reserving vertical scrollbar space; long text uses ellipsis and tooltips. Column dragging is disabled to keep the last column visible.
 
 ### Illustrated native help
 

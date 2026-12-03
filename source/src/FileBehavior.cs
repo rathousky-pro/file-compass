@@ -27,7 +27,7 @@ namespace FileCompass
                     result = (endA - startA).CompareTo(endB - startB);
                     if (result == 0) result = String.CompareOrdinal(left, startA, right, startB, endA - startA);
                     if (result == 0) result = (endA - a).CompareTo(endB - b);
-                } else result = CultureInfo.CurrentCulture.CompareInfo.Compare(left.Substring(a, endA - a), right.Substring(b, endB - b), CompareOptions.IgnoreCase);
+                } else result = CultureInfo.CurrentCulture.CompareInfo.Compare(left, a, endA - a, right, b, endB - b, CompareOptions.IgnoreCase);
                 if (result != 0) return result;
                 a = endA; b = endB;
             }

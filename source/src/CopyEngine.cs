@@ -73,13 +73,13 @@ namespace FileCompass
         {
             var security = new FileSecurity();
             security.SetSecurityDescriptorBinaryForm(captured.GetSecurityDescriptorBinaryForm(), AccessControlSections.Access);
-            File.SetAccessControl(path, security);
+            new FileInfo(path).SetAccessControl(security);
         }
         static void SetDirectoryAccess(string path, DirectorySecurity captured)
         {
             var security = new DirectorySecurity();
             security.SetSecurityDescriptorBinaryForm(captured.GetSecurityDescriptorBinaryForm(), AccessControlSections.Access);
-            Directory.SetAccessControl(path, security);
+            new DirectoryInfo(path).SetAccessControl(security);
         }
         internal static bool NetworkPath(string path)
         {
@@ -300,7 +300,7 @@ namespace FileCompass
                     if (!stamp.Exists)
                     {
                         if (options.Times) Directory.SetLastWriteTimeUtc(target, Directory.GetLastWriteTimeUtc(node.Source));
-                        if (options.Permissions) SetDirectoryAccess(target, Directory.GetAccessControl(node.Source, AccessControlSections.Access));
+                        if (options.Permissions) SetDirectoryAccess(target, new DirectoryInfo(node.Source).GetAccessControl(AccessControlSections.Access));
                     }
                     if (options.Move && !Directory.EnumerateFileSystemEntries(node.Source).Any()) { Directory.Delete(node.Source); FileAssociations.Moved(node.Source, target); }
                     result.Items.Add(new OperationItem { Source = node.Source, Target = target, Directory = true, State = options.Move && Directory.Exists(node.Source) ? L.Text("state.partiallyMoved") : L.Code("state.completed") });
@@ -402,7 +402,7 @@ namespace FileCompass
                 {
                     ownedTemp = true;
                     sourceTime = File.GetLastWriteTimeUtc(node.Source); sourceAttributes = File.GetAttributes(node.Source);
-                    security = options.Permissions ? File.GetAccessControl(node.Source, AccessControlSections.Access) : null;
+                    security = options.Permissions ? new FileInfo(node.Source).GetAccessControl(AccessControlSections.Access) : null;
                     if (input.Length != node.Bytes) throw new IOException(L.Text("copy.sourceChangedSinceListing"));
                     if (append)
                     {

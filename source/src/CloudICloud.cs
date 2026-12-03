@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web.Script.Serialization;
 namespace FileCompass {
     internal static class CloudICloud {
         internal const string Provider="iclouddrive";

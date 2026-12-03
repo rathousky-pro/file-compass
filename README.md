@@ -50,7 +50,7 @@ Original File Compass code is MIT licensed. See the [license index](LICENSES.md)
 
 ## Run and help
 
-Start **bin/File Compass.exe** with all supporting directories beside it. Requires Windows and .NET Framework 4.8; document previews also use the system WebView2 runtime.
+Start **bin/File Compass.exe** with all supporting directories beside it. The Windows x64 application bundles the .NET 10 Desktop Runtime. The separate update helper uses .NET Framework 4.8, and document previews use the system WebView2 runtime.
 
 **F1** opens context-sensitive offline help. Help is external HTML, independent of the EXE and interface translations: open `help/index.html` in a browser, or choose **Open in browser** in the help window. Czech and English versions each contain 44 topics and 28 synthetic-demo screenshot scenes. Replace the complete `help` folder to update it independently. See the [user guide](docs/README.md).
 
@@ -71,7 +71,7 @@ Background tools and transfers share one activity strip: tools stay on the left,
 
 ## Build and verify
 
-On Windows, restore the pinned compiler if needed, then build:
+Install the .NET 10 SDK on Windows, restore the pinned compiler for the helper components if needed, then build:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File source/prepare-media.ps1 -CompilerOnly

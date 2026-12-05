@@ -112,6 +112,7 @@ namespace FileCompass
             if (visible && fileDetail == null) {
                 var body = new DockPanel(); detailMetadata = new TextBlock { Margin = new Thickness(9, 4, 9, 2), TextTrimming = TextTrimming.CharacterEllipsis, Foreground = FluentTheme.Muted };
                 DockPanel.SetDock(detailMetadata, Dock.Top); body.Children.Add(detailMetadata);
+                InstallAnnotationPreview(body);
                 fileDetail = new QuickPreviewPane(delegate { SetDetailExpanded(false); List.Focus(); }, true); body.Children.Add(fileDetail); detailBody.Child = body;
             }
             if (!visible) { if (fileDetail != null) fileDetail.ShowMessage(""); if (detailGrid.IsKeyboardFocusWithin) List.Focus(); }
@@ -133,8 +134,9 @@ namespace FileCompass
 
         string detailCursorPath;bool selectingDetailPreview;
         void ApplyDetailSelection(Entry[] entries){
+            ShowAnnotationPreview(entries.FirstOrDefault(x=>!x.IsParent));
             string cursor=(List.SelectedItem as Entry)?.FullPath;string preferred=String.Equals(cursor,detailCursorPath,StringComparison.OrdinalIgnoreCase)?null:cursor;detailCursorPath=cursor;
-            DetailPreviewMinimum(entries.FirstOrDefault()?.FullPath,entries.Length);fileDetail.SetSelection(entries,PreviewContext,delegate(Entry chosen){selectingDetailPreview=true;try{if(!fileDetail.UpdatingSelection)SelectPreviewCursor(chosen);detailCursorPath=chosen.FullPath;}finally{selectingDetailPreview=false;}DetailPreviewMinimum(chosen.FullPath,entries.Length);detailMetadata.Visibility=FileViewers.IsVideo(chosen.FullPath)?Visibility.Collapsed:Visibility.Visible;detailMetadata.Text=chosen.FullName+" · "+chosen.Size+" · "+chosen.Modified+(chosen.TagNames.Length==0?"":" · "+chosen.TagsLabel);detailMetadata.ToolTip=chosen.FullPath+"\n"+detailMetadata.Text;PreviewEntry(fileDetail,chosen);},!IsRemote&&!IsArchive&&!IsExt,preferred);
+            DetailPreviewMinimum(entries.FirstOrDefault()?.FullPath,entries.Length);fileDetail.SetSelection(entries,PreviewContext,delegate(Entry chosen){ShowAnnotationPreview(chosen);selectingDetailPreview=true;try{if(!fileDetail.UpdatingSelection)SelectPreviewCursor(chosen);detailCursorPath=chosen.FullPath;}finally{selectingDetailPreview=false;}DetailPreviewMinimum(chosen.FullPath,entries.Length);detailMetadata.Visibility=FileViewers.IsVideo(chosen.FullPath)?Visibility.Collapsed:Visibility.Visible;detailMetadata.Text=chosen.FullName+" · "+chosen.Size+" · "+chosen.Modified+(String.IsNullOrEmpty(chosen.AnnotationSummary)?"":" · "+chosen.AnnotationSummary);detailMetadata.ToolTip=chosen.FullPath+"\n"+detailMetadata.Text;PreviewEntry(fileDetail,chosen);},!IsRemote&&!IsArchive&&!IsExt,preferred);
         }
 
         void ScheduleFileDetail()
@@ -163,7 +165,7 @@ namespace FileCompass
             fileDetail.SetSelection(new Entry[0],PreviewContext,delegate{},false);
             var entry = List.SelectedItem as Entry;
             if (entry == null || entry.IsParent) { detailMetadata.Text = ""; fileDetail.ShowMessage(L.Text("layout.selectFile")); return; }
-            detailMetadata.Text = entry.FullName + "  ·  " + (entry.IsDirectory ? L.Text("layout.folder") : entry.Size + L.Text("layout.bytesSuffix")) + "  ·  " + entry.Modified + (entry.TagNames.Length == 0 ? "" : "  ·  " + entry.TagsLabel);
+            detailMetadata.Text = entry.FullName + "  ·  " + (entry.IsDirectory ? L.Text("layout.folder") : entry.Size + L.Text("layout.bytesSuffix")) + "  ·  " + entry.Modified + (String.IsNullOrEmpty(entry.AnnotationSummary) ? "" : "  ·  " + entry.AnnotationSummary);
             detailMetadata.ToolTip = entry.FullPath + "\n" + detailMetadata.Text;
             if (entry.IsDirectory) { fileDetail.ShowMessage(L.Text("layout.folderDetails")); return; }
 

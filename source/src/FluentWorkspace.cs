@@ -14,7 +14,7 @@ namespace FileCompass {
   internal void CloseFluentDrawer(){if(fluentCascadeMenu!=null)CascadeNavigation.Close(fluentCascadeMenu);if(fluentDrawer!=null)fluentDrawer.Visibility=Visibility.Collapsed;}
   internal void InstallFluentWorkspace(DockPanel root,Grid split){
    FluentMaximize.Attach(this);WindowStyle=WindowStyle.None;System.Windows.Shell.WindowChrome.SetWindowChrome(this,new System.Windows.Shell.WindowChrome{CaptionHeight=0,GlassFrameThickness=new Thickness(0),ResizeBorderThickness=new Thickness(5),UseAeroCaptionButtons=false});
-   var workspace=new Grid();workspace.Children.Add(split);root.Children.Add(workspace);
+   var workspace=new Grid();var content=new Grid();content.ColumnDefinitions.Add(new ColumnDefinition{Width=GridLength.Auto});content.ColumnDefinitions.Add(new ColumnDefinition());InstallPlacesHost(content);Grid.SetColumn(split,1);content.Children.Add(split);workspace.Children.Add(content);root.Children.Add(workspace);
    var top=fluentLegacyMenu.Parent as Panel;
    top.Children.Remove(fluentLegacyMenu);
    var navigation=new DockPanel{Margin=new Thickness(16,8,16,8)};

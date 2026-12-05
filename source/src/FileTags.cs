@@ -8,7 +8,7 @@ using System.Xml.Serialization;
 
 namespace FileCompass
 {
-    public sealed class FileTagRecord { public string Path, Identity; public long CreatedUtc; public string[] Tags = new string[0]; }
+    public sealed class FileTagRecord { public string Path, Identity; public long CreatedUtc; public string[] Tags = new string[0]; public int Rating; public string Comment = ""; }
     public sealed class FileTagColor { public string Name, Color; }
     public sealed class FileTagData
     {
@@ -16,10 +16,11 @@ namespace FileCompass
         public List<FileTagColor> Colors = new List<FileTagColor>();
         public string[] KnownLabels = new string[0];
     }
-    internal sealed class FileTagStore
+    internal sealed partial class FileTagStore
     {
         internal static string TestPath;
         internal static string LastError;
+        internal static event Action Changed;
         internal static FileTagStore Current { get { return new FileTagStore(TestPath ?? System.IO.Path.Combine(AppPaths.ConfigDirectory, "tags.xml")); } }
         readonly string path;
         static readonly object gate = new object();
@@ -81,6 +82,7 @@ namespace FileCompass
                         using (var output = File.Create(temp)) { new XmlSerializer(typeof(FileTagData)).Serialize(output, data); if (output.Length > 4 * 1048576) throw new IOException(L.Text("tags.databaseLimit")); output.Flush(true); }
                         if (File.Exists(path)) File.Replace(temp, path, null); else File.Move(temp, path);
                         cache.Remove(path); LastError = null;
+                        Changed?.Invoke();
                     }
                     finally { if (File.Exists(temp)) File.Delete(temp); }
                 }
@@ -110,7 +112,9 @@ namespace FileCompass
                     known.UnionWith(existing);
                     known.UnionWith(selected);
                     if (old != null) data.Items.Remove(old);
-                    if (selected.Length > 0) data.Items.Add(new FileTagRecord { Path = full, Identity = identity, CreatedUtc = created, Tags = selected });
+                    int rating = old != null && MatchesCurrentItem(old) ? old.Rating : 0;
+                    string comment = old != null && MatchesCurrentItem(old) ? old.Comment : "";
+                    if (selected.Length > 0 || rating > 0 || !String.IsNullOrEmpty(comment)) data.Items.Add(new FileTagRecord { Path = full, Identity = identity, CreatedUtc = created, Tags = selected, Rating = rating, Comment = comment });
                 }
                 data.KnownLabels = known.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
             });
@@ -135,10 +139,14 @@ namespace FileCompass
             {
                 if (row.IsParent) continue; FileTagRecord value;
                 string[] tags = new string[0];
-                if (records.TryGetValue(row.FullPath, out value) && MatchesCurrentItem(value))
+                bool matches=records.TryGetValue(row.FullPath, out value) && MatchesCurrentItem(value);
+                if (matches)
                     tags = (value.Tags ?? new string[0]).Select(DisplayName).ToArray();
                 row.TagColors = tags.Length == 0 ? null : colors;
                 row.TagNames = tags;
+                row.Rating = matches ? Math.Max(0,Math.Min(5,value.Rating)) : 0;
+                row.Comment = matches ? value.Comment ?? "" : "";
+                row.AnnotationsChanged();
             }
         }
         internal void Relocate(IEnumerable<KeyValuePair<string,string>> mappings)

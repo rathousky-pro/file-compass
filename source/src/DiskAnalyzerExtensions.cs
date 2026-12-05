@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -32,7 +32,7 @@ namespace FileCompass {
             tabs.Items.Add(new TabItem{Header=L.Text("analyzer.matchingFiles"),Content=filesBody});
             AddColumn(Comparison,L.Text("analyzer.path"),"Path",1);AddColumn(Comparison,L.Text("analyzer.before"),"Before",.4);AddColumn(Comparison,L.Text("analyzer.after"),"After",.4);AddColumn(Comparison,L.Text("analyzer.change"),"Change",.4);Comparison.Columns[1].SortMemberPath="BeforeBytes";Comparison.Columns[2].SortMemberPath="AfterBytes";Comparison.Columns[3].SortMemberPath="Delta";
             tabs.Items.Add(new TabItem{Header=L.Text("analyzer.comparison"),Content=Comparison});
-            foreach(var pair in new[]{Tuple.Create("analyzer.export",(Action)Export),Tuple.Create("analyzer.saveSnapshot",(Action)SaveSnapshot),Tuple.Create("analyzer.compareSnapshot",(Action)CompareSnapshot),Tuple.Create("duplicates.title",(Action)delegate{if(Result!=null)new DuplicateWindow(this,(selected??Result.Root).Virtual?String.Join("; ",Result.Roots):(selected??Result.Root).Path).Show();})}){var button=CopyUi.Button(L.Text(pair.Item1),pair.Item2);completeActions.Add(button);actions.Children.Insert(Math.Max(0,actions.Children.Count-1),button);}
+            foreach(var pair in new[]{Tuple.Create("insight.details",(Action)delegate{MessageBox.Show(this,AnalysisExplanation(),L.Text("insight.details"));}),Tuple.Create("cleanup.title",(Action)delegate{new ProjectCleanupWindow(this,Result==null?path:InsightsRoot()).Show();}),Tuple.Create("analyzer.export",(Action)Export),Tuple.Create("analyzer.saveSnapshot",(Action)SaveSnapshot),Tuple.Create("analyzer.compareSnapshot",(Action)CompareSnapshot),Tuple.Create("duplicates.title",(Action)delegate{if(Result!=null)new DuplicateWindow(this,(selected??Result.Root).Virtual?String.Join("; ",Result.Roots):(selected??Result.Root).Path).Show();})}){var button=CopyUi.Button(L.Text(pair.Item1),pair.Item2);completeActions.Add(button);actions.Children.Insert(Math.Max(0,actions.Children.Count-1),button);}
             var old=actions as StackPanel;if(old!=null){old.Orientation=Orientation.Vertical;old.HorizontalAlignment=HorizontalAlignment.Stretch;var wrap=new WrapPanel{HorizontalAlignment=HorizontalAlignment.Right};foreach(UIElement child in old.Children.Cast<UIElement>().ToArray()){old.Children.Remove(child);wrap.Children.Add(child);}old.Children.Add(wrap);}
             tabs.SelectionChanged+=delegate(object sender,SelectionChangedEventArgs e){if(e.OriginalSource==tabs&&tabs.SelectedIndex==3&&MatchingFiles.ItemsSource==null&&queryCancellation==null)MatchesTask=LoadMatches();}; Chart.SliceClicked+=SelectChartRow;legend.MouseDoubleClick+=delegate{SelectChartRow(legend.SelectedItem as DiskChartRow);};
             liveTimer.Tick+=delegate{UpdateDiagnostics();var snapshot=Interlocked.Exchange(ref pendingSnapshot,null);if(snapshot!=null&&!closed&&cancellation!=null)Present(snapshot);};liveTimer.Start();SetCompleteActions(false);
@@ -51,7 +51,7 @@ namespace FileCompass {
             finally{if(dockPause!=null){dockPause.Dispose();dockPause=null;}cancellation.Dispose();cancellation=null;if(!closed){refresh.Content=L.Text(Result==null?"analyzer.start":"analyzer.rescan");refresh.IsEnabled=true;stop.IsEnabled=false;filterPanel.IsEnabled=true;progress.Visibility=Visibility.Collapsed;if(Result!=null)AnalyzerParametersChanged();if(retryAfterScan){retryAfterScan=false;var retry=Dispatcher.BeginInvoke(new Action(delegate{ScanTask=Scan();}));}}}
         }
         void Present(DiskAnalysis result){
-            Result=result;selected=result.Root;rebuildingTree=true;Folders.Items.Clear();var root=FolderItem(result.Root);Folders.Items.Add(root);root.IsExpanded=true;root.IsSelected=true;rebuildingTree=false;
+            Result=result;selected=result.Root;UpdateAnalyzerInsights();rebuildingTree=true;Folders.Items.Clear();var root=FolderItem(result.Root);Folders.Items.Add(root);root.IsExpanded=true;root.IsSelected=true;rebuildingTree=false;
             EmptyFolders.ItemsSource=result.EmptyDirectories().ToArray();largest.ItemsSource=result.Largest.ToArray();issues.ItemsSource=result.Issues.ToArray();status.Text=L.Text(result.IsPartial?(result.Cancelled?"analyzer.partial":"analyzer.live"):"analyzer.complete")+" · "+result.Root.Size+" · "+result.Root.Files.ToString("N0")+" "+L.Text("analyzer.files")+" · "+result.Folders.ToString("N0")+" "+L.Text("analyzer.folders")+" · "+L.Text("analyzer.skipped")+": "+result.Skipped.ToString("N0");UpdateChart();
             lastAnalysisStatus=status.Text;
             if(tabs.SelectedIndex==3&&queryCancellation==null&&(!result.IsPartial||(DateTime.UtcNow-lastMatchRefresh).TotalSeconds>=2))MatchesTask=LoadMatches();

@@ -164,6 +164,7 @@ namespace FileCompass
 
         bool MatchesComparison(Entry entry)
         {
+            if(comparedRows==null)return true;
             var item = comparisonFilter == null ? null : comparisonFilter.SelectedItem as ComboBoxItem;
             var filter = item == null ? PanelDifference.None : (PanelDifference)item.Tag;
             return comparedRows == null || filter == PanelDifference.None || entry.Difference == filter;

@@ -94,6 +94,7 @@ namespace FileCompass {
             Closed += delegate { taskDockTimer.Stop(); };
         }
         internal void RefreshTaskDock() {
+            RefreshBottomShelves();
             var present = new HashSet<object>();
             foreach(var item in dockTools.Where(x=>x.Background).ToArray()) {
                 var captured=item;var state=item.Read(); if(String.IsNullOrEmpty(state.Title))state.Title=item.Window.Title;

@@ -1,0 +1,14 @@
+using System;using System.Collections.Generic;using System.IO;using System.Linq;using System.Runtime.InteropServices;
+namespace FileCompass {
+ public sealed class FingerprintRow {public string Key,Sample,Digest;}
+ public sealed class FingerprintData {public List<FingerprintRow> Items=new List<FingerprintRow>();}
+ internal sealed class DuplicateFingerprintCache {
+  [StructLayout(LayoutKind.Sequential)] struct Basic {public long Created,Accessed,Written,Changed;public uint Attributes;}
+  [DllImport("kernel32.dll",SetLastError=true)]static extern bool GetFileInformationByHandleEx(Microsoft.Win32.SafeHandles.SafeFileHandle handle,int type,out Basic info,uint size);
+  readonly Dictionary<string,bool> volumes=new Dictionary<string,bool>(StringComparer.OrdinalIgnoreCase);readonly Dictionary<string,FingerprintRow> rows;readonly HashSet<string> touched=new HashSet<string>();internal int Hits;
+  internal DuplicateFingerprintCache(){try{rows=WorkflowStore.Load<FingerprintData>("duplicate-fingerprints.xml").Items.Where(x=>x!=null&&x.Key!=null).GroupBy(x=>x.Key).ToDictionary(x=>x.Key,x=>x.Last());}catch(Exception){rows=new Dictionary<string,FingerprintRow>();}}
+  internal string Key(string path,long bytes,DateTime modified){try{if(DesktopIcons.NetworkPath(path))return null;string root=Path.GetPathRoot(path);if(String.IsNullOrEmpty(root))return null;if(!volumes.TryGetValue(root,out bool ntfs)){ntfs=String.Equals(new DriveInfo(root).DriveFormat,"NTFS",StringComparison.OrdinalIgnoreCase);volumes[root]=ntfs;}if(!ntfs)return null;using(var file=File.OpenHandle(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){if(!GetFileInformationByHandleEx(file,0,out var info,(uint)Marshal.SizeOf<Basic>()))return null;if(info.Changed==0)return null;string identity=LocalFileIdentity.Read(path);if(identity==null||new FileInfo(path).Length!=bytes||File.GetLastWriteTimeUtc(path)!=modified)return null;return identity+"|"+bytes+"|"+modified.Ticks+"|"+info.Created+"|"+info.Changed;}}catch(IOException){return null;}catch(UnauthorizedAccessException){return null;}}
+  internal string Get(string path,long bytes,DateTime modified,bool sample,Func<string> compute){string key=Key(path,bytes,modified);if(key!=null&&rows.TryGetValue(key,out var existing)){string value=sample?existing.Sample:existing.Digest;if(value!=null){Hits++;touched.Add(key);return value;}}string result=compute();if(key!=null&&key==Key(path,bytes,modified)){if(!rows.TryGetValue(key,out var row)){row=new FingerprintRow{Key=key};rows[key]=row;}if(sample)row.Sample=result;else row.Digest=result;touched.Add(key);}return result;}
+  internal void Save(){try{WorkflowStore.Edit<FingerprintData>("duplicate-fingerprints.xml",data=>{data.Items=data.Items.Where(x=>x!=null&&x.Key!=null&&!touched.Contains(x.Key)).Concat(touched.Select(x=>rows[x])).TakeLast(10000).ToList();});}catch(IOException){}catch(UnauthorizedAccessException){}catch(InvalidOperationException){}}
+ }
+}

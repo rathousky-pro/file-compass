@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -21,7 +21,7 @@ namespace FileCompass
         }
         internal static int Run(string directory)
         {
-            var checks = new List<string>(); Action<bool, string> check = delegate(bool valid, string text) { if (!valid) throw new Exception(text); checks.Add(text); };
+            string oldQueue=DurableQueue.TestDirectory;DurableQueue.TestDirectory=Path.Combine(directory,"queue-state");var checks = new List<string>(); Action<bool, string> check = delegate(bool valid, string text) { if (!valid) throw new Exception(text); checks.Add(text); };
             try {
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
                 Directory.CreateDirectory(directory); string root = Path.Combine(directory, "root"), child = Path.Combine(root, "Děti"), target = Path.Combine(directory, "target");
@@ -31,7 +31,7 @@ namespace FileCompass
                 main.Show(); NavigationTests.WaitPanels(main); main.UpdateLayout(); main.VerifyPanelWorkflows(root, child, target, directory, check);
                 NavigationTests.Wait(main.JournalWritesForWorkflowTests); main.Close();
                 File.WriteAllLines(Path.Combine(directory, "navigation-result.txt"), checks.Concat(new[] { "PASS: " + checks.Count + " checks" })); return 0;
-            } catch (Exception ex) { File.WriteAllText(Path.Combine(directory, "navigation-result.txt"), "FAIL after " + checks.Count + " checks\n" + String.Join("\n", checks) + "\n" + ex); return 1; }
+            } catch (Exception ex) { File.WriteAllText(Path.Combine(directory, "navigation-result.txt"), "FAIL after " + checks.Count + " checks\n" + String.Join("\n", checks) + "\n" + ex); return 1; }finally{DurableQueue.TestDirectory=oldQueue;}
         }
         internal static int RunFolderAndMove(string directory)
         {
@@ -72,7 +72,7 @@ namespace FileCompass
             left.MoveTab(0, 1); check(left.CurrentTabIndex == 1 && left.SaveTabs()[1].Path == root, "tab reordering keeps active tab");
             left.LockTab(1); left.Navigate(child, true); NavigationTests.Wait(left.NavigationTask); left.SwitchTab(0); NavigationTests.Wait(left.TabNavigationTask); left.SwitchTab(1); NavigationTests.Wait(left.TabNavigationTask);
             check(left.CurrentPath == root && left.SaveTabs()[1].Locked && left.SaveTabs()[1].Home == root, "locked tab returns to its initial directory");
-            left.CloseTab(0); check(left.TabCount == 1 && left.CurrentPath == root, "closing another tab preserves location"); left.CloseTab(0); check(left.TabCount == 1, "last tab cannot be closed");
+            left.CloseTab(0); check(left.TabCount == 1 && left.CurrentPath == root, "closing another tab preserves location"); left.CloseTab(0); NavigationTests.Wait(left.NavigationTask);check(left.TabCount == 1, "closing the last tab opens a replacement disk tab");left.Navigate(root,false);NavigationTests.Wait(left.NavigationTask);
             left.MarkAll(false); left.SetQuickFilter("txt"); check(left.List.Items.Cast<Entry>().Count(x => !x.IsParent) == 2, "typing filters file names");
             check(left.List.Items.Cast<Entry>().Any(x => x.IsParent), "filter retains parent row");
             left.SetQuickFilter("*.png"); check(left.List.Items.Cast<Entry>().Count(x => !x.IsParent) == 1 && ((Entry)left.List.Items.Cast<Entry>().Last()).Extension == "png", "wildcard quick filter");
@@ -81,7 +81,7 @@ namespace FileCompass
             left.MarkMask("*.txt", true); check(left.Selected().Count == 2, "mask marks matching items"); left.MarkAll(false); left.RestoreSelection(); check(left.Selected().Count == 2, "restore previous marked selection");
             left.MarkAll(false); left.List.SelectedItem = left.List.Items.Cast<Entry>().First(x => x.Extension == "txt"); left.SelectExtension(); check(left.Selected().Count == 2, "same extension selection");
             left.RememberSelection(); left.Navigate(child, true); NavigationTests.Wait(left.NavigationTask); left.Navigate(root, true); NavigationTests.Wait(left.NavigationTask); left.RestoreSelection(); check(left.Selected().Count == 2, "stored selection survives leaving and returning");
-            var settings = new ProgramSettings(); CaptureView(settings); settings.RememberFolders(root, target); settings.Favorites.Add(new FavoriteLocation { Name = "Dvojice", Group = "Práce", Left = root, Right = target, LeftLocation = new SavedTab { Path = root }, RightLocation = new SavedTab { Path = target } });
+            left.LockTab(0); var settings = new ProgramSettings(); CaptureView(settings); settings.RememberFolders(root, target); settings.Favorites.Add(new FavoriteLocation { Name = "Dvojice", Group = "Práce", Left = root, Right = target, LeftLocation = new SavedTab { Path = root }, RightLocation = new SavedTab { Path = target } });
             string config = Path.Combine(directory, "settings-test.xml"); settings.Save(config); var read = ProgramSettings.Load(config);
             check(read.LeftTabs.Length == 1 && read.LeftTabs[0].Locked && read.LeftTabIndex == 0, "saved tab and lock round trip");
             check(read.Favorites[0].Group == "Práce" && read.Favorites[0].RightLocation.Path == target, "favorite groups and panel pairs round trip");

@@ -34,15 +34,16 @@ namespace FileCompass
     }
     public static class FileSearchEngine
     {
-        public static bool Matches(string name, FileSearchOptions options)
+        public static bool Matches(string name, FileSearchOptions options) { return Matcher(options)(name); }
+        internal static Func<string,bool> Matcher(FileSearchOptions options)
         {
             string mask = String.IsNullOrWhiteSpace(options.Mask) ? "*.*" : options.Mask;
             string expression = options.Regex ? mask : "^(?:" + String.Join("|", mask.Split(';').Select(x => x.Trim() == "*.*" ? ".*" : Regex.Escape(x.Trim()).Replace("\\*", ".*").Replace("\\?", "."))) + ")$";
-            return Regex.IsMatch(name, expression, options.CaseSensitive ? RegexOptions.None : RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
+            var matcher=new Regex(expression,options.CaseSensitive?RegexOptions.None:RegexOptions.IgnoreCase,TimeSpan.FromSeconds(1));return matcher.IsMatch;
         }
         public static int Local(FileSearchOptions options, IEnumerable<string> selected, CancellationToken token, Action<SearchHit> found, Action<string> warning)
         {
-            MetadataSearch.Validate(options); int count = 0; var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            MetadataSearch.Validate(options);var matchesName=Matcher(options); int count = 0; var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var candidates = options.Duplicates ? new List<SearchHit>() : null;
             Action<SearchHit> emit = candidates == null ? found : candidates.Add;
             Action<string, int> walk = null;
@@ -56,7 +57,7 @@ namespace FileCompass
                     bool directory = (attributes & FileAttributes.Directory) != 0;
                     long bytes = directory ? 0 : new FileInfo(path).Length;
                     DateTime modified = File.GetLastWriteTimeUtc(path);
-                    if (Matches(System.IO.Path.GetFileName(path), options) && bytes >= options.Minimum && bytes <= options.Maximum && SearchAdvanced.Metadata(options,modified,attributes) && (!options.Duplicates || !directory))
+                    if (matchesName(System.IO.Path.GetFileName(path)) && bytes >= options.Minimum && bytes <= options.Maximum && SearchAdvanced.Metadata(options,modified,attributes) && (!options.Duplicates || !directory))
                     {
                         ContentMatch match=null;bool text = String.IsNullOrEmpty(options.Text);
                         if (!directory && !text)

@@ -6,7 +6,7 @@ using System.Xml.Serialization;
 namespace FileCompass
 {
     public sealed class SavedTab { public ExtSource ExtSource; public ExtVolume ExtVolume; public ProjectionSpec Projection; public string Filter = ""; public string Path = "", Home = "", Label = "", Caption = "", ProfileId = "", ArchiveFile = "", ArchivePrefix = ""; public bool Locked; public PanelView View; }
-    public sealed class FavoriteLocation { public string Name = "", Group = "", Left = "", Right = ""; public SavedTab LeftLocation, RightLocation; public override string ToString() { return (String.IsNullOrEmpty(Group) ? "" : Group + " / ") + Name; } }
+    public sealed class FavoriteLocation { public string Name = "", Group = "", Left = "", Right = ""; public SavedTab LeftLocation, RightLocation; public bool Pinned; public override string ToString() { return (String.IsNullOrEmpty(Group) ? "" : Group + " / ") + Name; } }
     public sealed class PanelView
     {
         public string Sort = "Name"; public string GroupBy = ""; public bool Descending; public double[] Widths = new double[0];
@@ -22,6 +22,7 @@ namespace FileCompass
         public string FluentColor = "azure"; public bool FluentNavigationPinned;
         public string ColorTheme = "White"; public string WindowBackdrop = "None";
         public string InterfaceMotif = "Clean";
+        public bool PlacesVisible;
         public string LeftFolder = "", RightFolder = "";
         public bool LeftPanelEmpty,RightPanelEmpty;
         public string SizeUnits = "IEC";

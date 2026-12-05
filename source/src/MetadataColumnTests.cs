@@ -30,7 +30,8 @@ namespace FileCompass {
                     for(int n=0;n<pages;n++)builder.AddPage(UglyToad.PdfPig.Content.PageSize.A4);
                     File.WriteAllBytes(Path.Combine(docs,pages+".pdf"),builder.Build());
                 }
-                main=new MainWindow(mixed,new ProgramSettings{AutoRefresh=false}){Width=1450,Height=900,ShowActivated=false,ShowInTaskbar=false,Left=-18000,Top=-18000,WindowStartupLocation=WindowStartupLocation.Manual};
+                // This case verifies an exact user width; keep the full viewport available.
+                main=new MainWindow(mixed,new ProgramSettings{AutoRefresh=false,PlacesVisible=false}){Width=1450,Height=900,ShowActivated=false,ShowInTaskbar=false,Left=-18000,Top=-18000,WindowStartupLocation=WindowStartupLocation.Manual};
                 main.Show();NavigationTests.WaitPanels(main);
                 NavigationTests.Wait(main.CheckMetadataColumns(root,images,mixed,docs,check));
                 var settings=new ProgramSettings{AutomaticFolderViews=true};settings.LeftView.MetadataColumns=new[]{"author","pages"};settings.Save(Path.Combine(root,"settings.xml"));var loaded=ProgramSettings.Load(Path.Combine(root,"settings.xml"));
@@ -46,7 +47,7 @@ namespace FileCompass {
             await left.CheckMetadataColumns(root,images,mixed,docs,check);
             UpdateLayout();NextStageTests.Draw(this,Path.Combine(root,"columns.png"));
             var configuration=new ConfigurationDialog(this);configuration.Left=-18000;configuration.Top=-18000;configuration.Show();
-            try{configuration.UpdateLayout();check(AdvancedToolsTests.Visual<CheckBox>(configuration).Any(x=>Convert.ToString(x.Content)==L.Text("columns.autoSetting")),"Configuration exposes the on/off switch");NextStageTests.Draw(configuration,Path.Combine(root,"settings.png"));}finally{configuration.Close();}
+            try{bool found=false;for(int section=0;section<configuration.Sections.Items.Count&&!found;section++){configuration.Sections.SelectedIndex=section;configuration.UpdateLayout();var pager=FluentUiTestsSafe.Children<SettingsPager>(configuration).FirstOrDefault();if(pager==null)continue;for(int page=0;page<pager.PageCount&&!found;page++){pager.Select(page);configuration.UpdateLayout();found=AdvancedToolsTests.Visual<CheckBox>(configuration).Any(x=>Convert.ToString(x.Content)==L.Text("columns.autoSetting"));}}check(found,"Configuration exposes the on/off switch on its named settings page");NextStageTests.Draw(configuration,Path.Combine(root,"settings.png"));}finally{configuration.Close();}
         }
     }
     public partial class FilePanel {

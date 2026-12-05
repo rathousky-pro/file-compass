@@ -15,7 +15,7 @@ namespace FileCompass {
   static Brush CreateContentSurface(){var last=new GradientStop{Offset=1};System.Windows.Data.BindingOperations.SetBinding(last,GradientStop.ColorProperty,new System.Windows.Data.Binding("Color"){Source=CompactTheme.PanelSurface});var brush=new LinearGradientBrush{StartPoint=new Point(0,0),EndPoint=new Point(1,1)};var first=new GradientStop{Offset=0};System.Windows.Data.BindingOperations.SetBinding(first,GradientStop.ColorProperty,new System.Windows.Data.Binding("Color"){Source=CompactTheme.WhiteSurface});brush.GradientStops.Add(first);brush.GradientStops.Add(last);return brush;}
   static readonly ControlTemplate groupTemplate=(ControlTemplate)XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='GroupBox'><StackPanel><ContentPresenter ContentSource='Header' Margin='0,0,0,10' TextElement.FontWeight='SemiBold' TextElement.Foreground='{StaticResource CompassText}'/><ContentPresenter ContentSource='Content'/></StackPanel></ControlTemplate>");
   internal static void Refresh(Window w){
-   if(w is MainWindow)return;
+   if(w is MainWindow || w is StandalonePreviewWindow)return;
    if(!(bool)w.GetValue(Installed)){
     w.SetValue(Installed,true);w.WindowStyle=WindowStyle.None;w.Padding=new Thickness(0);w.Template=(ControlTemplate)XamlReader.Parse(@"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' TargetType='Window'><AdornerDecorator><ContentPresenter/></AdornerDecorator></ControlTemplate>".Replace("'","\x27"));
     WindowChrome.SetWindowChrome(w,null);
@@ -67,6 +67,7 @@ namespace FileCompass {
     var text=e as TextBlock;if(text!=null&&text.FontSize<18&&text.FontFamily.Source!="Segoe MDL2 Assets"&&Convert.ToString(text.Tag)!="font-preview")text.FontSize=14;
     var group=e as GroupBox;if(group!=null){group.Template=groupTemplate;group.Background=Brushes.Transparent;group.Padding=new Thickness(0);group.Margin=new Thickness(0,0,0,16);}
     var input=e as Control;if(input is TextBox||input is ComboBox||input is PasswordBox){input.MinHeight=32;if(!Double.IsNaN(input.Height))input.Height=32;input.VerticalContentAlignment=VerticalAlignment.Center;input.Padding=new Thickness(10,4,10,4);input.FontSize=14;input.Background=CompactTheme.WhiteSurface;input.BorderBrush=CompactTheme.FieldLine;if(input.Parent is NumberSpinner||!Double.IsNaN(input.Width)&&input.Width<80){input.Padding=new Thickness(4);input.MinWidth=60;}if(Convert.ToString(input.Tag)=="archive-limit-value"){input.Height=input.MinHeight=28;input.Padding=new Thickness(8,2,8,2);input.Margin=new Thickness(1);}}
+    if(e is TextBox comment&&tag=="annotation-comment"){comment.Height=90;comment.MinHeight=90;comment.VerticalContentAlignment=VerticalAlignment.Top;}
     var button=e as Button;if(button!=null&&tag!="sync-direction-arrow"){button.MinHeight=32;if(!Double.IsNaN(button.Height))button.Height=32;button.Padding=new Thickness(14,4,14,4);button.FontSize=14;if(!Double.IsNaN(button.Width)&&button.Width<=48)button.Padding=new Thickness(2);}
     if(e is PasswordBox)((PasswordBox)e).FocusVisualStyle=null;
     var check=e as CheckBox;if(check!=null){check.Margin=new Thickness(3,6,3,6);check.FontSize=14;}

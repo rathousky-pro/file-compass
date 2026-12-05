@@ -11,6 +11,7 @@ namespace FileCompass {
             AssemblyLoadContext.Default.Resolving += (context, assembly) =>
             {
                 string fileName = assembly.Name + ".dll";
+                if(fileName=="b2xtranslator.dll"||fileName=="b2xtranslator.doc.dll")using(var resource=PreviewAssets.Open(fileName)){if(resource==null)throw new IOException("Missing legacy document reader");return context.LoadFromStream(resource);}
                 if (!PluginHashes.Expected.ContainsKey("libraries\\" + fileName)) return null;
                 return context.LoadFromAssemblyPath(Path.Combine(AppPaths.Resource("libraries"), fileName));
             };

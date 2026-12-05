@@ -19,7 +19,7 @@ namespace FileCompass {
   readonly StackPanel settings=new StackPanel();
   Expander searchOptions;
   readonly ComboBox selection=new ComboBox{Width=155,Margin=new Thickness(4,0,4,0)};
-  readonly string initialFolder;
+  readonly string initialFolder;readonly TextBox preferredFolder=new TextBox{MinWidth=180,ToolTip=L.Text("duplicates.keepPreferred")};
   internal readonly DataGrid Results=new DataGrid{AutoGenerateColumns=false,CanUserAddRows=false,SelectionMode=DataGridSelectionMode.Extended,Background=CompactTheme.WhiteSurface,RowBackground=CompactTheme.WhiteSurface,AlternatingRowBackground=CompactTheme.ThemeBrush("#F4F7FB"),BorderThickness=new Thickness(0)};
   readonly TextBlock status=new TextBlock{TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,5)};
   readonly QuickPreviewPane preview;
@@ -59,8 +59,8 @@ namespace FileCompass {
    var bottomRow=new DockPanel();actionArea.Children.Add(bottomRow);var backgroundHost=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Right};DockPanel.SetDock(backgroundHost,Dock.Right);bottomRow.Children.Add(backgroundHost);
    var actions=new WrapPanel();bottomRow.Children.Add(actions);
    var search=CopyUi.Button(L.Text("action.search"),delegate{if(cancellation==null)ScanTask=Scan();});FluentTheme.Primary(search);searchActions.Children.Add(search);
-   selection.ItemsSource=new[]{L.Text("duplicates.keepFirst"),L.Text("duplicates.keepOldest"),L.Text("duplicates.keepNewest"),L.Text("duplicates.keepPreferred")};selection.SelectedIndex=0;actions.Children.Add(selection);
-   actions.Children.Add(CopyUi.Button(L.Text("duplicates.markCopies"),delegate{if(cancellation!=null)return;if(files.Any(x=>x.Digest==null)){status.Text=L.Text("duplicates.requireContent");return;}foreach(var group in files.GroupBy(x=>x.Group)){var keeper=selection.SelectedIndex==1?group.OrderBy(x=>x.Modified).First():selection.SelectedIndex==2?group.OrderByDescending(x=>x.Modified).First():selection.SelectedIndex==3?group.OrderByDescending(x=>Within(x.Path,initialFolder)).First():group.First();foreach(var file in group)file.Selected=file!=keeper;}Results.Items.Refresh();Summary();}));
+   selection.ItemsSource=new[]{L.Text("duplicates.keepFirst"),L.Text("duplicates.keepOldest"),L.Text("duplicates.keepNewest"),L.Text("duplicates.keepPreferred"),L.Text("discover.keepShortest"),L.Text("discover.keepLongest")};selection.SelectedIndex=0;preferredFolder.Text=initialFolder;actions.Children.Add(preferredFolder);actions.Children.Add(selection);
+   actions.Children.Add(CopyUi.Button(L.Text("duplicates.markCopies"),delegate{if(cancellation!=null)return;if(files.Any(x=>x.Digest==null)){status.Text=L.Text("duplicates.requireContent");return;}foreach(var group in files.GroupBy(x=>x.Group)){var keeper=selection.SelectedIndex==1?group.OrderBy(x=>x.Modified).First():selection.SelectedIndex==2?group.OrderByDescending(x=>x.Modified).First():selection.SelectedIndex==3?group.OrderByDescending(x=>Within(x.Path,preferredFolder.Text)).First():selection.SelectedIndex==4?group.OrderBy(x=>x.Path.Length).First():selection.SelectedIndex==5?group.OrderByDescending(x=>x.Path.Length).First():group.First();foreach(var file in group)file.Selected=file!=keeper;}Results.Items.Refresh();Summary();}));
    actions.Children.Add(CopyUi.Button(L.Text("duplicates.clear"),delegate{if(cancellation!=null)return;foreach(var file in files)file.Selected=false;Results.Items.Refresh();Summary();}));
    actions.Children.Add(CopyUi.Button(L.Text("action.compareFiles"),delegate{var pair=Results.SelectedItems.Cast<DuplicateFile>().ToArray();if(pair.Length==2)new FileDiffWindow(this,pair[0].Path,pair[1].Path).Show();else MessageBox.Show(this,L.Text("duplicates.chooseTwo"),L.Text("duplicates.title"));}));
    actions.Children.Add(CopyUi.Button(L.Text("duplicates.recycle"),async delegate{

@@ -25,7 +25,7 @@ namespace FileCompass
 #endif
         internal event Action LocalNavigationCompleted;
         public Task NavigationTask { get; private set; }
-        internal void CancelNavigation() { navigationVersion++; var previous = navigationCancellation; navigationCancellation = null; if (previous != null) previous.Cancel(); if (IsFlatView && LocalLoading) capacity.Text = L.Text("projection.incomplete"); LocalLoading = false; List.IsEnabled = true; }
+        internal void CancelNavigation() { navigationVersion++;columnCancellation.Cancel(); var previous = navigationCancellation; navigationCancellation = null; if (previous != null) previous.Cancel(); if (IsFlatView && LocalLoading) capacity.Text = L.Text("projection.incomplete"); LocalLoading = false; List.IsEnabled = true; }
         internal void SavePanelView(PanelView saved) { saved.ExtensionColumn=extensionColumn;saved.AttributesColumn=attributesColumn;saved.SizeColumn=sizeColumn;saved.ModifiedColumn=modifiedColumn;saved.ColumnOrder=LogicalColumns.OrderBy(view.Columns.IndexOf).Select(ColumnKey).ToArray();saved.MetadataColumns = MetadataColumnKeys; saved.Sort = sortProperty == "FlatLocation" || sortProperty == "ComparisonLabel" ? "Name" : sortProperty; saved.GroupBy = panelGrouping; saved.Descending = descending; saved.Widths = LogicalColumns.Select((x,i) => i>0&&i<5&&!BaseColumnVisible(i)?RememberedWidth(i):x.Width).ToArray(); saved.Display = flatPreviousDisplay ?? displayMode; saved.Tree = treeRequested; saved.ThumbnailSize = thumbnailSize; SaveDetailView(saved); }
         internal void SetColumnWidth(int index, double width)
         {
@@ -315,7 +315,7 @@ namespace FileCompass
                 icon.SetValue(UIElement.SnapsToDevicePixelsProperty, true);
                 icon.SetValue(RenderOptions.BitmapScalingModeProperty, BitmapScalingMode.NearestNeighbor);
                 dock.AppendChild(icon);
-                dock.AppendChild(TagBadgeStrip());
+                dock.AppendChild(TagBadgeStrip(column));
                 var percent = new FrameworkElementFactory(typeof(TextBlock)); percent.SetBinding(TextBlock.TextProperty, new Binding("DiskPercentText")); percent.SetBinding(UIElement.VisibilityProperty, new Binding("DiskUsageVisibility")); percent.SetValue(DockPanel.DockProperty, Dock.Right); percent.SetValue(FrameworkElement.MarginProperty, new Thickness(5,0,6,0)); percent.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center); percent.SetBinding(FrameworkElement.ToolTipProperty, new Binding("DiskUsageNote")); dock.AppendChild(percent);
                 dock.AppendChild(text);
                 var usage = new FrameworkElementFactory(typeof(ProgressBar)); usage.SetValue(System.Windows.Controls.Primitives.RangeBase.MaximumProperty, 100.0); usage.SetBinding(System.Windows.Controls.Primitives.RangeBase.ValueProperty, new Binding("DiskPercent") { Mode = BindingMode.OneWay }); usage.SetBinding(UIElement.VisibilityProperty, new Binding("DiskUsageVisibility")); usage.SetValue(FrameworkElement.HeightProperty, 21.0); usage.SetValue(Control.ForegroundProperty, CompactTheme.ThemeBrush("#DCEBFF")); usage.SetValue(Control.BackgroundProperty, Brushes.Transparent); usage.SetValue(Control.BorderThicknessProperty, new Thickness(0)); usage.SetValue(UIElement.IsHitTestVisibleProperty, false);
@@ -327,13 +327,13 @@ namespace FileCompass
             InitializeColumnGrip(header, column);
         }
 
-        static FrameworkElementFactory TagBadgeStrip()
+        static FrameworkElementFactory TagBadgeStrip(GridViewColumn nameColumn)
         {
             var tags = new FrameworkElementFactory(typeof(ItemsControl));
             tags.SetBinding(ItemsControl.ItemsSourceProperty, new Binding("TagBadges"));
             tags.SetBinding(FrameworkElement.ToolTipProperty, new Binding("TagsLabel"));
             tags.SetValue(DockPanel.DockProperty, Dock.Right);
-            tags.SetValue(FrameworkElement.MaxWidthProperty, 165.0);
+            tags.SetBinding(FrameworkElement.MaxWidthProperty,new Binding("Width"){Source=nameColumn,Converter=new AnnotationBadgeWidthConverter()});
             tags.SetValue(UIElement.ClipToBoundsProperty, true);
             tags.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
             var strip = new FrameworkElementFactory(typeof(StackPanel));
@@ -379,6 +379,7 @@ namespace FileCompass
 
         void Sort()
         {
+            PrepareQuickQuery(quickText.Text);quickJump=quickMode.SelectedIndex==1;
 #if APP_TESTS
             using var sortProbe = PanelPerformanceProbeTests.Stage("sort.total");
 #endif
@@ -423,7 +424,7 @@ namespace FileCompass
         }
         async Task NavigateLocal(string path, bool remember, string returnCursor = null)
         {
-            CancelNavigation(); var cancellation = new CancellationTokenSource(); navigationCancellation = cancellation;
+            CancelNavigation(); visibleIconRequests.Clear();var navigationClock=Stopwatch.StartNew();FirstUsableRowsMilliseconds=0; var cancellation = new CancellationTokenSource(); navigationCancellation = cancellation;
             int version = navigationVersion; var token = cancellation.Token;
             bool restoreListFocus = List.IsKeyboardFocusWithin;
             LocalLoading = true; bool backgroundRefresh = !IsRemote && !IsArchive && String.Equals(path, CurrentPath, StringComparison.OrdinalIgnoreCase);
@@ -444,6 +445,7 @@ namespace FileCompass
                     foreach (Entry old in List.Items) if (old.IsMarked) keepMarks.Add(old.FullPath);
                     var cursor = List.SelectedItem as Entry; if (cursor != null) keepCursor = cursor.FullPath;
                 }
+                string previousFolder=CurrentPath;bool previewPublished=false;
                 var load = Task.Factory.StartNew(delegate
                 {
 #if APP_TESTS
@@ -454,7 +456,7 @@ namespace FileCompass
                 using var rowsProbe = PanelPerformanceProbeTests.Stage("rows.total");
 #endif
                 var rows = new List<Entry>();
-                bool localIcons = !DesktopIcons.NetworkPath(path);
+                var associationIcons=new Dictionary<string,ImageSource>(StringComparer.OrdinalIgnoreCase);
                 if (folder.Parent != null) rows.Add(new Entry { Name = "[..]", FullPath = folder.Parent.FullName, IsDirectory = true, IsParent = true, Icon = DesktopIcons.FileIcon("", true) });
                 foreach (var child in folder.EnumerateFileSystemInfos())
                 {
@@ -464,10 +466,12 @@ namespace FileCompass
                     rows.Add(new Entry { Name = dir ? "[" + child.Name + "]" : extension.Length == 0 ? child.Name : Path.GetFileNameWithoutExtension(child.Name),
                         Extension = extension.TrimStart('.'), FullPath = child.FullName, IsDirectory = dir,
                         IsHidden = (child.Attributes & FileAttributes.Hidden) != 0, IsSystem = (child.Attributes & FileAttributes.System) != 0,
-                        Icon = DesktopIcons.FileIcon(child.FullName, dir, localIcons), IsLink = (child.Attributes & FileAttributes.ReparsePoint) != 0,
+                        Icon = dir?DesktopIcons.FileIcon("",true):AssociationIcon(associationIcons,extension), IsLink = (child.Attributes & FileAttributes.ReparsePoint) != 0,
                         IsMarked = keepMarks.Contains(child.FullName),
                         Bytes = dir ? 0 : ((FileInfo)child).Length, ModifiedTime = child.LastWriteTime,
                         Modified = child.LastWriteTime.ToString("dd.MM.yyyy HH:mm"), Attributes = AttributeText(child.Attributes) });
+                    if(!previewPublished&&!refreshingSameFolder&&rows.Count>=256){previewPublished=true;var first=rows.Select(PreviewRow).ToArray();Dispatcher.InvokeAsync(delegate{if(version!=navigationVersion||token.IsCancellationRequested||IsRemote||IsArchive||IsProjection)return;CurrentPath=path;ShowPath();List.ItemsSource=new System.Collections.ObjectModel.ObservableCollection<Entry>(first);Sort();List.IsEnabled=true;Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render,new Action(delegate{if(version==navigationVersion&&FirstUsableRowsMilliseconds==0)FirstUsableRowsMilliseconds=navigationClock.Elapsed.TotalMilliseconds;}));}).Task.GetAwaiter().GetResult();}
+
                 }
                 token.ThrowIfCancellationRequested(); FileTagStore.Apply(rows); return rows;
                 }, token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -483,7 +487,8 @@ namespace FileCompass
                     if (version != navigationVersion || token.IsCancellationRequested) return;
                 if (IsArchive) { CloseArchiveContext(); history.Clear(); forwardHistory.Clear(); }
                 if (IsRemote) { RememberRemote(); Remote = null; history.Clear(); forwardHistory.Clear(); }
-                if (remember && CurrentPath != null && !String.Equals(CurrentPath, path, StringComparison.OrdinalIgnoreCase) && !CurrentPath.StartsWith("/")) { history.Push(CurrentPath); forwardHistory.Clear(); }
+                if (remember && previousFolder != null && !String.Equals(previousFolder, path, StringComparison.OrdinalIgnoreCase) && !previousFolder.StartsWith("/")) { history.Push(previousFolder); forwardHistory.Clear(); }
+                if(previewPublished&&CurrentPath==path){var previewRows=List.Items.OfType<Entry>().ToDictionary(x=>x.FullPath,StringComparer.OrdinalIgnoreCase);if(List.SelectedItem is Entry previewCursor&&!previewCursor.IsParent)keepCursor=previewCursor.FullPath;foreach(var row in loadedRows)if(previewRows.TryGetValue(row.FullPath,out var preview))row.IsMarked=preview.IsMarked;}
                 CurrentPath = path; ShowPath();
                 var stableRows = refreshingSameFolder ? List.ItemsSource as System.Collections.ObjectModel.ObservableCollection<Entry> : null;
                 if (stableRows != null) { int oldIndex = List.SelectedIndex; MergeLocalRows(stableRows, loadedRows); if (List.SelectedItem == null && List.Items.Count > 0) List.SelectedIndex = Math.Max(0, Math.Min(oldIndex, List.Items.Count - 1)); }
@@ -493,7 +498,7 @@ namespace FileCompass
                 UpdateDiskInfo(); UpdateStatus(); if (refreshingSameFolder) RestoreScroll(keepScroll, version);
                 UpdateConnectionButtons();
                 if (PathChanged != null) PathChanged(this, EventArgs.Empty);
-                });
+                },System.Windows.Threading.DispatcherPriority.Background);
             }
             catch (OperationCanceledException) { }
             catch (Exception ex) { loadError = ex; }
@@ -501,7 +506,7 @@ namespace FileCompass
             {
                 if (version != navigationVersion) return;
                 if (loadError != null) { address.Text = CurrentPath ?? ""; status.Text = L.Text("panel.openFolderFailedPrefix") + loadError.Message; status.ToolTip = status.Text; if(tabs.Count>0&&(switchingTabs||tabs[tabIndex].Pending||String.Equals(path,CurrentPath,StringComparison.OrdinalIgnoreCase)))ShowTabUnavailable(tabs[tabIndex],LocalTabError(path,loadError)); }
-                LocalLoading = false; List.IsEnabled = true; navigationCancellation = null;
+                LocalLoading = false; List.IsEnabled = true; navigationCancellation = null;if(FirstUsableRowsMilliseconds==0)FirstUsableRowsMilliseconds=navigationClock.Elapsed.TotalMilliseconds;ScheduleVisibleIcons();
                 if (loadError == null && LocalNavigationCompleted != null) LocalNavigationCompleted();
                 var owner = Window.GetWindow(this);
                 // Removing the disabled old row can leave keyboard focus on the owner window.
@@ -515,7 +520,7 @@ namespace FileCompass
 
         static bool SameLocalRow(Entry a, Entry b)
         {
-            return a.Name == b.Name && a.Extension == b.Extension && a.IsDirectory == b.IsDirectory && a.IsParent == b.IsParent && a.IsLink == b.IsLink && a.IsHidden == b.IsHidden && a.IsSystem == b.IsSystem && (a.IsDirectory || a.Bytes == b.Bytes) && a.ModifiedTime == b.ModifiedTime && a.Attributes == b.Attributes && a.TagNames.SequenceEqual(b.TagNames) && a.TagNames.All(name => a.TagColor(name) == b.TagColor(name));
+            return a.Name == b.Name && a.Extension == b.Extension && a.IsDirectory == b.IsDirectory && a.IsParent == b.IsParent && a.IsLink == b.IsLink && a.IsHidden == b.IsHidden && a.IsSystem == b.IsSystem && (a.IsDirectory || a.Bytes == b.Bytes) && a.ModifiedTime == b.ModifiedTime && a.Attributes == b.Attributes && a.Rating==b.Rating && a.Comment==b.Comment && a.TagNames.SequenceEqual(b.TagNames) && a.TagNames.All(name => a.TagColor(name) == b.TagColor(name));
         }
         void MergeLocalRows(System.Collections.ObjectModel.ObservableCollection<Entry> rows, List<Entry> loaded)
         {

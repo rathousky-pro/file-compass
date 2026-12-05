@@ -25,7 +25,7 @@ namespace FileCompass {
   internal string Summary{get{return Width>0?Width+" × "+Height+" px · "+Frames+" "+L.Text("media.frames"):Audio.Count==0?L.Text("media.noAudio"):String.Join(" · ",new[]{Audio[0].Codec,Audio[0].Channels+" ch",Audio[0].SampleRate+" Hz",TimeSpan.FromSeconds(Math.Max(0,Duration)).ToString(@"hh\:mm\:ss")})+(Audio.Count>1?" · "+Audio.Count+" "+L.Text("media.tracks"):"");}}
  }
  internal sealed class MediaRow:INotifyPropertyChanged {
-  public string Path{get;set;}public string Name{get{return System.IO.Path.GetFileName(Path);}}public bool Image{get;set;}public MediaInfo Info;
+  public string Path{get;set;}string relativeDirectory="";internal string RelativeDirectory{get{return relativeDirectory;}set{relativeDirectory=value;Changed("Name");}}public string Name{get{return String.IsNullOrEmpty(RelativeDirectory)?System.IO.Path.GetFileName(Path):System.IO.Path.Combine(RelativeDirectory,System.IO.Path.GetFileName(Path));}}public bool Image{get;set;}public MediaInfo Info;
   bool included=true;string summary="",status="",target="";double progress;
   public bool Included{get{return included;}set{included=value;Changed("Included");}}public string Summary{get{return summary;}set{summary=value;Changed("Summary");}}public string Status{get{return status;}set{status=value;Changed("Status");}}public string Target{get{return target;}set{target=value;Changed("Target");}}public double Progress{get{return progress;}set{progress=value;Changed("Progress");}}
   bool hasProgress;public string ProgressText{get{return hasProgress?progress.ToString("F0",CultureInfo.CurrentCulture)+" %":"";}}

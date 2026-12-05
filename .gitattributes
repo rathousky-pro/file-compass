@@ -75,3 +75,11 @@
 "/source/ui/licenses/YamlDotNet/LICENSE.txt" -text
 "/source/ui/licenses/YamlDotNet/SOURCE.json" -text
 "/source/ui/licenses/ssh-keys/*.txt" -text -whitespace
+
+# Preview resources are hash-pinned, including newly embedded libraries and notices.
+"/source/preview/**" -text
+# Keep whitespace from original upstream legal texts and source files unchanged.
+"/source/preview/B2XTranslator-LICENSE.txt" -whitespace
+"/source/preview/ExcelJS-LICENSE.txt" -whitespace
+"/source/preview/ExcelJS-THIRD-PARTY-NOTICES.txt" -whitespace
+"/source/preview/ebooks/overlayer.js" -whitespace

@@ -348,7 +348,7 @@ namespace FileCompass
             var section = FluentTheme.Section(body, L.Text("checksum.createTitle"));
             section.Children.Add(CopyUi.Label(L.Text("checksum.algorithmLabel")));
             foreach (string item in new[] { "SHA-256 (.sha256)", "MD5 (.md5)", "CRC32 (.sfv)" }) algorithm.Items.Add(item);
-            section.Children.Add(algorithm);
+            section.Children.Add(SegmentedChoices.Create(algorithm,new[]{"SHA-256","MD5","CRC32"}));
 
             section.Children.Add(CopyUi.Label(L.Text("checksum.outputFileLabel")));
             outputInput.Text = defaultOutput ?? Path.Combine(baseFolder, "checksums.sha256");

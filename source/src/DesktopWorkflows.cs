@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -24,6 +24,7 @@ namespace FileCompass
         internal void InitializeWorkflows(ProgramSettings preferences)
         {
             favorites = preferences.Favorites ?? new List<FavoriteLocation>();
+            InitializePlaces(preferences);
             left.BookmarksRequested=right.BookmarksRequested=delegate(FilePanel panel){SetActive(panel);ShowFavorites(true);};
             ApplyRefreshSettings(preferences.AutoRefresh, preferences.WatchNetworkFolders);
             ApplyDisplaySettings(preferences);
@@ -39,7 +40,15 @@ namespace FileCompass
             // Embedded browser controls own their clipboard shortcuts, including native PDF selections.
             if ((key==Key.C||key==Key.X||key==Key.V)&&!active.List.IsKeyboardFocusWithin)return false;
             if (modifiers == ModifierKeys.Control && key == Key.L) { active.FocusAddress(); e.Handled = true; return true; }
+            if (modifiers == (ModifierKeys.Control|ModifierKeys.Shift) && key == Key.F) { ShowDiscovery(); e.Handled=true; return true; }
+            if (modifiers == (ModifierKeys.Control|ModifierKeys.Shift) && key == Key.B) { ShowBasket(); e.Handled=true; return true; }
+            if (modifiers == ModifierKeys.Control && key == Key.P && !busy) { ShowQuickOpen(); e.Handled = true; return true; }
+            if (modifiers == ModifierKeys.Control && key == Key.B && !editing) { TogglePlaces(); e.Handled = true; return true; }
             if (editing || busy || PanelsLoading) return false;
+            if(modifiers==ModifierKeys.Alt&&key>=Key.D0&&key<=Key.D5&&(left.PhotoPreviewFocused||right.PhotoPreviewFocused||(quickPreview!=null&&quickPreview.IsKeyboardFocusWithin&&quickPreview.IsPhotoPreview)))return false;
+            if(modifiers==ModifierKeys.Alt&&key>=Key.D0&&key<=Key.D5){RateSelected((int)key-(int)Key.D0);e.Handled=true;return true;}
+            if(modifiers==ModifierKeys.Alt&&key==Key.A){AddToBasket();e.Handled=true;return true;}
+            if(modifiers==ModifierKeys.Alt&&key==Key.T){ShowAnnotationEditor();e.Handled=true;return true;}
             Action action = null;
             if (modifiers == ModifierKeys.Control) {
                 if (key == Key.H) action = delegate { SetPanelLayout(panelLayout == "Stacked" ? "SideBySide" : "Stacked"); };
@@ -106,7 +115,7 @@ namespace FileCompass
             if(!pair){StoreFolderBookmark(name.Trim(),group.Trim(),active);return;}
             favorites.Add(new FavoriteLocation { Name = name.Trim(), Group = group.Trim(), Left = (pair ? left : active).DisplayPath, Right = pair ? right.DisplayPath : "", LeftLocation = CurrentLocation(pair ? left : active), RightLocation = pair ? CurrentLocation(right) : null }); SaveFavorites();
         }
-        void SaveFavorites() { var settings = ProgramSettings.Load(); settings.Favorites = favorites; settings.Save(); }
+        void SaveFavorites() { var settings = ProgramSettings.Load(); settings.Favorites = favorites; settings.Save(); if(placesTree!=null) _=RefreshPlaces(); }
         void ShowFavorites(){ShowFavorites(false);}
         void ShowFavorites(bool newTab, FrameworkElement anchor = null)
         {
@@ -115,7 +124,7 @@ namespace FileCompass
             foreach (var group in favorites.GroupBy(x => x.Group).OrderBy(x => x.Key)) {
                 ItemsControl parent = menu;
                 if (!String.IsNullOrEmpty(group.Key)) { var folder = new MenuItem { Header = group.Key }; menu.Items.Add(folder); parent = folder; }
-                foreach (var favorite in group) { var captured = favorite; var item = new MenuItem { Header = favorite.Name, ToolTip = favorite.Left + (String.IsNullOrEmpty(favorite.Right) ? "" : " ↔ " + favorite.Right) }; item.Click += async delegate {if(newTab)await OpenBookmarkTab(captured);else OpenFavorite(captured);}; parent.Items.Add(item); }
+                foreach (var favorite in group) { var captured = favorite; var item = new MenuItem { Header = favorite.Name, ToolTip = favorite.Left + (String.IsNullOrEmpty(favorite.Right) ? "" : " \u2194 " + favorite.Right) }; item.Click += async delegate {if(newTab)await OpenBookmarkTab(captured);else OpenFavorite(captured);}; parent.Items.Add(item); }
             }
             if (menu.Items.Count > 0) menu.Items.Add(new Separator());
             FavoriteMenuAction(menu, L.Text("favorites.addCurrentFolder"), delegate { AddFavorite(false); }); FavoriteMenuAction(menu, L.Text("favorites.savePanelPair"), delegate { AddFavorite(true); }); FavoriteMenuAction(menu, L.Text("favorites.manage"), ManageFavorites);
@@ -128,18 +137,6 @@ namespace FileCompass
             menu.IsOpen = true;
         }
         static void FavoriteMenuAction(ContextMenu menu, string title, Action action) { var item = new MenuItem { Header = title }; item.Click += delegate { action(); }; menu.Items.Add(item); }
-        void ManageFavorites()
-        {
-            var window = new Window { Owner = this, Title = L.Text("favorites.title"), Width = 620, Height = 420, WindowStartupLocation = WindowStartupLocation.CenterOwner }; FluentTheme.Dialog(window);
-            var body = new DockPanel { Margin = new Thickness(12) }; window.Content = body;
-            var list = new ListBox { Background = CompactTheme.WhiteSurface, BorderBrush = CompactTheme.Line, BorderThickness = new Thickness(1), DisplayMemberPath = "" };
-            var actions = FluentTheme.Actions(); DockPanel.SetDock(actions, Dock.Bottom); body.Children.Add(actions); body.Children.Add(list);
-            Action reload = delegate { list.ItemsSource = null; list.ItemsSource = favorites; };
-            actions.Children.Add(CopyUi.Button(L.Text("action.editDialog"), delegate { var item = list.SelectedItem as FavoriteLocation; if (item == null) return; string name = Ask(L.Text("favorites.shortTitle"), L.Text("common.nameLabel"), item.Name); if (String.IsNullOrWhiteSpace(name)) return; string group = Ask(L.Text("favorites.shortTitle"), "Skupina:", item.Group); if (group == null) return; item.Name = name; item.Group = group; SaveFavorites(); reload(); }));
-            actions.Children.Add(CopyUi.Button(L.Text("action.remove"), delegate { var item = list.SelectedItem as FavoriteLocation; if (item == null) return; favorites.Remove(item); SaveFavorites(); reload(); }));
-            actions.Children.Add(CopyUi.Button(L.Text("action.open"), delegate { var item = list.SelectedItem as FavoriteLocation; if (item != null) { window.Close(); OpenFavorite(item); } }));
-            actions.Children.Add(CopyUi.Button(L.Text("action.close"), window.Close)); reload(); window.ShowDialog();
-        }
         internal void CopyNames(bool full)
         {
             var entries = active.Selected(); if (entries.Count == 0) return;
@@ -226,9 +223,9 @@ namespace FileCompass
             setup.Options.Move = move;
             QueueExternalCopy(entries.Select(x => x.FullPath).ToArray(), setup.Options, setup.EjectDestination);
         }
-        internal void QueueExternalCopy(string[] paths, CopyOptions options, ExtSource ejectDestination = null)
+        internal OperationRecord QueueExternalCopy(string[] paths, CopyOptions options, ExtSource ejectDestination = null)
         {
-            EnqueueCopy(new CopyJob { Sources = paths, Options = options, EjectDestination = ejectDestination }); if (!copyRunning) RunCopyQueue();
+            var job=new CopyJob { Sources = paths, Options = options, EjectDestination = ejectDestination };EnqueueCopy(job); if (!copyRunning) RunCopyQueue();return job.Record;
         }
         async void QueuePanelDrop(FilePanel source, FilePanel target, Entry[] entries, bool move)
         {

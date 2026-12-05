@@ -1,4 +1,4 @@
-#if APP_TESTS
+﻿#if APP_TESTS
 using System;
 using System.IO;
 using System.Linq;
@@ -50,8 +50,8 @@ namespace FileCompass {
                     bool fits=Width+1>=AnalyzerRequiredWidth,inside=headers.Sum(x=>x.DesiredSize.Width)<=tabs.ActualWidth+1;
                     var scroll=AdvancedToolsTests.Visual<ScrollViewer>(tabs).First();
                     check(rows.Max()-rows.Min()<1&&pages.Max()-pages.Min()<1&&(fits?inside:scroll.ScrollableWidth>0),locale+" / "+size+": translated headers stay in one row; window="+Width.ToString("F0")+", measured="+AnalyzerRequiredWidth.ToString("F0"));
-                    var choice=ChartChoice.TranslatePoint(new Point(),this);var chart=Chart.TranslatePoint(new Point(),this);
-                    check(choice.X>=chart.X-12&&choice.Y+ChartChoice.ActualHeight<=chart.Y&&analyzerActions.DesiredSize.Width<=((ScrollViewer)analyzerActions.Parent).ViewportWidth+1,locale+" / "+size+": chart type is over the graph and footer actions fit their row");
+                    var choice=ChartChoice.TranslatePoint(new Point(),this);var chart=Chart.TranslatePoint(new Point(),this);var footerHost=analyzerActions.Parent as Grid;double footerWidth=footerHost!=null?footerHost.ColumnDefinitions[System.Windows.Controls.Grid.GetColumn(analyzerActions)].ActualWidth:((ScrollViewer)analyzerActions.Parent).ViewportWidth;
+                    check(choice.X>=chart.X-12&&choice.Y+ChartChoice.ActualHeight<=chart.Y&&analyzerActions.DesiredSize.Width<=footerWidth+1,locale+" / "+size+": chart type is over the graph and footer actions fit their row");
                     if(size==16&&(locale=="cs"||locale=="de"||locale=="fr"))NextStageTests.Draw(this,Path.Combine(output,"translated-"+locale+"-16.png"));
                 }
                 check(Object.ReferenceEquals(result,Result)&&Object.ReferenceEquals(task,ScanTask),"Language and font sizing retain the current analysis without restarting it");

@@ -30,7 +30,7 @@ namespace FileCompass {
         }
         async Task LoadDocumentPreview(string path,CancellationToken token,int request) {
             if(!WantsDocument)return;
-            bool available=DocumentPreview.Available();
+            bool available=DocumentPreview.IsRtf(path)||DocumentPreview.Available();
             if(!available) {
                 documentLoading=false;if(DocumentPreview.IsHtml(path))htmlCodeMode=true;
                 documentNoticeText.Text=L.Text("preview.webviewMissing");

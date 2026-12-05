@@ -1,0 +1,5 @@
+Foliate.js, MIT license. See LICENSE in this directory.
+Source: https://github.com/johnfactotum/foliate-js
+Revision: 78914aef4466eb960965702401634c2cb348e9b1
+Local changes: reader UI, archive limits, disabled scripts in book frames.
+Bundled vendor/zip.js and vendor/fflate.js retain their upstream licensing.

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -12,12 +12,12 @@ namespace FileCompass
         public event PropertyChangedEventHandler PropertyChanged;
         internal void NotifyAction()
         {
-            if (PropertyChanged != null) foreach (var name in new[] { "Action", "Direction", "ChosenAction" }) PropertyChanged(this, new PropertyChangedEventArgs(name));
+            if (PropertyChanged != null) foreach (var name in new[] { "Action", "Direction", "ChosenAction", "ReviewCategory" }) PropertyChanged(this, new PropertyChangedEventArgs(name));
         }
         public string Direction { get { return Action == L.Text("state.conflict") ? "≠" : Action == L.Text("action.keep") ? "=" : Action == L.Text("action.remove") ? "×" : Reverse ? "←" : "→"; } }
         public string[] AvailableActions {
             get {
-                var values = new List<string> { L.Text("sync.skipAction") };
+                var values = new List<string> { L.Text("sync.skipAction") };if(IsProtected)return values.ToArray();
                 if (Source != null && (Target == null || Source.Directory == Target.Directory) && !(Source.Directory && Target != null)) values.Add("→");
                 if (Target != null && (Source == null || Source.Directory == Target.Directory) && !(Target.Directory && Source != null)) values.Add("←");
                 if (Action == L.Text("action.remove")) values.Add("×");
@@ -28,6 +28,7 @@ namespace FileCompass
         public string ChosenAction {
             get { return Direction == "=" ? L.Text("sync.skipAction") : Direction; }
             set {
+                if(IsProtected&&value!=L.Text("sync.skipAction"))return;
                 if (value == "≠") { Action = L.Text("state.conflict"); return; }
                 if (value == "×") { Reverse = false; Action = L.Text("action.remove"); return; }
                 if (value != "→" && value != "←") { Reverse = false; Action = L.Text("action.keep"); return; }
@@ -55,6 +56,7 @@ namespace FileCompass
         }
         internal static List<OperationItem> Apply(SyncPlan plan, CopyControl control, Action<string,double> progress, List<OperationItem> result)
         {
+            SyncReview.Validate(plan);
             if (plan.Rows.Any(x => x.Action == L.Text("state.conflict"))) throw new IOException(L.Text("compare.resolveConflictsFirst"));
             if (plan.Rows.Any(x => x.Action == L.Text("action.remove"))) throw new IOException(L.Text("sync.reverseMirrorRejected"));
             // Review both endpoints before either direction can change anything.
@@ -64,7 +66,7 @@ namespace FileCompass
             result = result ?? new List<OperationItem>();
             foreach (bool reverse in new[] { false, true }) {
                 var rows = plan.Rows.Where(x => x.Reverse == reverse).Select(x => new SyncRow {
-                    Relative = x.Relative, Difference = x.Difference, Action = x.Action,
+                    Relative = x.Relative, Difference = x.Difference, Action = x.Action, IsProtected=x.IsProtected,
                     Source = reverse ? x.Target : x.Source, Target = reverse ? x.Source : x.Target,
                     SourcePath = reverse ? x.TargetPath : x.SourcePath, TargetPath = reverse ? x.SourcePath : x.TargetPath
                 }).ToList();

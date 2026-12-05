@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -92,6 +92,7 @@ namespace FileCompass
         }
         internal static List<OperationItem> Apply(SyncPlan plan,CopyControl control,Action<string,double> progress,List<OperationItem> result)
         {
+            SyncReview.Validate(plan);
             result = result ?? new List<OperationItem>(); if (plan.Rows.Any(x => x.Action == L.Text("state.conflict"))) throw new IOException(L.Text("sync.resolveConflictsFirst"));
             using (var a = plan.SourceLocation.Open(control.Token)) using (var b = plan.TargetLocation.Open(control.Token)) {
                 if (a.Read("") == null || b.Read("") == null) throw new IOException(L.Text("sync.rootNotAvailable"));

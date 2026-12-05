@@ -60,6 +60,8 @@ namespace FileCompass
                 var data = new DataObject(); if (!IsRemote && !IsArchive) data.SetData(DataFormats.FileDrop, files); data.SetData(L.Code("clipboard.panelDataFormat"), this); data.SetData("FileCompass.Entries", Selected().ToArray());
                 DragDrop.DoDragDrop(List, data, DragDropEffects.Copy);
             };
+            List.PreviewDragOver+=delegate(object sender,DragEventArgs e){if(Projection?.Kind=="Basket"){e.Effects=ShelfDrop.Effect(e.Data,e.AllowedEffects);e.Handled=true;}};
+            List.PreviewDrop+=delegate(object sender,DragEventArgs e){if(Projection?.Kind!="Basket")return;e.Handled=true;if(ShelfDrop.Effect(e.Data,e.AllowedEffects)==DragDropEffects.None)return;if(e.Data.GetData(DataFormats.FileDrop) is string[] paths&&Window.GetWindow(this) is MainWindow main){main.AddShelfReferences(paths,Projection.Query??"default");e.Effects=ShelfDrop.Effect(e.Data,e.AllowedEffects);}};
             List.DragOver += delegate(object s, DragEventArgs e) {
                 bool supported = !IsRecycleBin && !LocalLoading && !IsLoading && (e.Data.GetDataPresent(DataFormats.FileDrop) || e.Data.GetDataPresent(L.Code("clipboard.panelDataFormat"))) && CurrentPath != null;
                 e.Effects = supported ? DragDropEffects.Copy : DragDropEffects.None; e.Handled = true;

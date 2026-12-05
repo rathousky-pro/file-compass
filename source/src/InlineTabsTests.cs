@@ -50,7 +50,7 @@ namespace FileCompass {
    UpdateLayout();
    check(cleanBreadcrumbFrame.IsVisible&&tabRow.IsVisible&&cleanBreadcrumbDock.Children.Contains(tabRow)&&
        cleanBreadcrumbFrame.BorderThickness.Bottom>0,"tabs share an outlined path row with a visible lower edge");
-   check(tabRow.Children.Contains(newTabButton)&&activeTabFace!=null,"the plus button remains visible next to the scrollable tabs");
+   check(newTabButton.IsVisible&&newTabButton.ActualWidth>0&&activeTabFace!=null,"the plus button remains visible next to the scrollable tabs");
   }
 
  }

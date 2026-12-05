@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -276,11 +276,12 @@ namespace FileCompass
             if (!ArchivePassword(document, new[] { member })) return;
             if (await ArchiveOperation(L.Text("archive.renamingTitle"), delegate(CancellationToken token, Action<string> progress) { ArchiveEngine.Rename(document, member, name, ArchiveSettings.Load(), token, progress); })) RefreshArchivePanels(document);
         }
-        async void CreateArchive()
+        void CreateArchive() { CreateArchiveFrom(null); }
+        async void CreateArchiveFrom(string[] shelfFiles)
         {
-            if (active.IsArchive) { ArchiveTransfer(); return; }
-            if (active.IsRemote) { MessageBox.Show(this, L.Text("archive.downloadBeforeCreating"), L.Text("archive.packFilesTitle")); return; }
-            var source = active; var files = source.Selected().Select(x => x.FullPath).ToArray(); if (files.Length == 0) return;
+            if (shelfFiles == null && active.IsArchive) { ArchiveTransfer(); return; }
+            if (shelfFiles == null && active.IsRemote) { MessageBox.Show(this, L.Text("archive.downloadBeforeCreating"), L.Text("archive.packFilesTitle")); return; }
+            var source = active; var files = shelfFiles ?? source.Selected().Select(x => x.FullPath).ToArray(); if (files.Length == 0) return;
             var destination = source == left ? right : left;
             if (destination.IsProjection || destination.IsArchive || destination.IsRemote) { MessageBox.Show(this, L.Text("archive.localDestinationRequired"), L.Text("action.compressArchive")); return; }
             var dialog = new ArchivePackDialog(this, files.Length, DefaultArchiveTarget(files, source.CurrentPath, destination.CurrentPath));

@@ -523,6 +523,24 @@
       ]
     },
     {
+      "file": "preview/legacy-doc/b2xtranslator.dll",
+      "sha256": "62982b7ddaed73c28b546837bc999d07a0456e06f8fac396a681b8ec983f0cfe",
+      "component": "legacy-doc",
+      "license": "BSD-3-Clause",
+      "notices": [
+        "preview/B2XTranslator-LICENSE.txt"
+      ]
+    },
+    {
+      "file": "preview/legacy-doc/b2xtranslator.doc.dll",
+      "sha256": "9179be85495031652dbef86ed846d91b24881a781e2c0f7025afb81e8b34785d",
+      "component": "legacy-doc",
+      "license": "BSD-3-Clause",
+      "notices": [
+        "preview/B2XTranslator-LICENSE.txt"
+      ]
+    },
+    {
       "file": "preview/WebView2Loader.dll",
       "sha256": "3426dcc55fdfb8b5e7ac623cf33b4ccf283fbf68a0c5a65bddfdb4d749a8abee",
       "component": "webview",
@@ -530,6 +548,16 @@
       "notices": [
         "preview/WebView2-LICENSE.txt",
         "preview/WebView2-NOTICE.txt"
+      ]
+    },
+    {
+      "file": "preview/exceljs.min.js",
+      "sha256": "7e49da68588e250dbb8bba190d2caa8ab3787cc0284bda1d8b2f805c4df742c9",
+      "component": "exceljs",
+      "license": "MIT and bundled dependency terms",
+      "notices": [
+        "preview/ExcelJS-LICENSE.txt",
+        "preview/ExcelJS-THIRD-PARTY-NOTICES.txt"
       ]
     }
   ],
@@ -639,8 +667,36 @@
       "sha256": "690b83ca331378da9ea0d9d61008c4b22dde391387b9bbad7f29387f2595f76e"
     },
     {
+      "file": "preview/B2XTranslator-LICENSE.txt",
+      "sha256": "4ac2aef246b3f46a40ccbb5d084c4ca9b0a06d33c448e1f02dd8018e88ec7a74"
+    },
+    {
       "file": "preview/docx-preview-LICENSE.txt",
       "sha256": "8668bf4417d161e4eb4d47d6044526e4914d9eb3c748573d9bb7e87708c1253f"
+    },
+    {
+      "file": "preview/ebooks/LICENSE",
+      "sha256": "b621ffc351fe263bc9b09dd0bc1c9332fda9c462a3904c1e4f0b4d3236b9c28c"
+    },
+    {
+      "file": "preview/ebooks/NOTICE.txt",
+      "sha256": "91e1d6cefd7b54caa017e700782b72a900b7beab8b71b022b36b9ca781eed1ce"
+    },
+    {
+      "file": "preview/ebooks/vendor/fflate-LICENSE.txt",
+      "sha256": "0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551"
+    },
+    {
+      "file": "preview/ebooks/vendor/zip-LICENSE.txt",
+      "sha256": "1b7ebc8d7889ed25491484ab2b102370742ca6c0b26650a0c62cc2269b579b84"
+    },
+    {
+      "file": "preview/ExcelJS-LICENSE.txt",
+      "sha256": "2ed526b7e7c7681dc2347995b5036ddf73dc27d0539cdea59b6d4a72b63a57a0"
+    },
+    {
+      "file": "preview/ExcelJS-THIRD-PARTY-NOTICES.txt",
+      "sha256": "224e653c4f1aaf4628b3e4069e7fdb2d45a970804c08927a300b87131afe3bab"
     },
     {
       "file": "preview/JSZip-LICENSE.txt",
@@ -648,7 +704,7 @@
     },
     {
       "file": "preview/manifest.json",
-      "sha256": "c3c9daea0b8e2289920a266b23609fc82f2e92c34e3ecf3be808a62db5eb1d76"
+      "sha256": "60af57eb55521acf48c1c322afe90981d32f12a557aa72de8b98d6921a5fc2f0"
     },
     {
       "file": "preview/SheetJS-LICENSE.txt",

@@ -29,6 +29,7 @@ namespace FileCompass
         internal static PreviewData Load(string path, Encoding encoding, CancellationToken token, long offset = 0, PreviewMode mode = PreviewMode.Auto)
         {
             token.ThrowIfCancellationRequested();
+            if(mode==PreviewMode.Auto && offset==0 && EbookPreview.Supports(path))return new PreviewData{Text="",BinaryText="",HexText="",TotalLength=new FileInfo(path).Length,Status="Ebook",IsBinary=false};
             if (mode == PreviewMode.Auto && offset == 0 && !DocumentPreview.Supports(path) && ArchiveEngine.Recognized(path)) {
                 var archive = ArchiveEngine.Open(path, null, token); token.ThrowIfCancellationRequested();
                 return new PreviewData { ArchiveItems = archive.Items.Take(10000).ToList(), TotalLength = new FileInfo(path).Length, Status = L.Format("preview.archiveContents", archive.Items.Count) + (archive.Items.Count > 10000 ? " · " + L.Text("preview.archiveLimit") : "") };
@@ -246,17 +247,20 @@ namespace FileCompass
         internal Task LoadingTask { get; private set; }
         RemoteConnection remoteTemplate;
 
-        internal QuickPreviewPane(Action close, bool compact = false, bool hoverOnly = false)
+        internal QuickPreviewPane(Action close, bool compact = false, bool hoverOnly = false, bool standalone = false)
         {
             hoverPreviewOnly = hoverOnly;
             Background = CompactTheme.WhiteSurface; BorderBrush = CompactTheme.Line; BorderThickness = new Thickness(1);CornerRadius=new CornerRadius(6);
             compactPreview=compact;Background=CompactTheme.Chrome;BorderBrush=CompactTheme.ThemeBrush("#DCE8F3");Padding=new Thickness(compact?4:12);CornerRadius=new CornerRadius(14);var body = new DockPanel { Margin = new Thickness(compact ? 2 : 8) }; Child = body;
             var heading = new DockPanel();var headingFrame=new Border{Tag="preview-header-card",Child=heading,Background=CompactTheme.WhiteSurface,CornerRadius=new CornerRadius(8),Padding=new Thickness(9,6,9,6),Margin=new Thickness(0,0,0,8)};DockPanel.SetDock(headingFrame,Dock.Top);body.Children.Add(headingFrame);
             var exit = CopyUi.Button("×", close);exit.Tag="preview-close";exit.ToolTip=L.Text("preview.closeShortcut");exit.Width=exit.Height=32;exit.MinWidth=exit.MinHeight=0;exit.Padding=new Thickness(0);exit.Margin=new Thickness(6,0,0,0);exit.FontSize=18;exit.FocusVisualStyle=null; DockPanel.SetDock(exit, Dock.Right); heading.Children.Add(exit);
+            var expand = CopyUi.Button("↗", delegate { if(!String.IsNullOrEmpty(current)&&File.Exists(current))MainWindow.ShowRichPreviewWindow(Window.GetWindow(this),current); });
+            expand.ToolTip="Open preview in a separate window";DockPanel.SetDock(expand,Dock.Right);heading.Children.Add(expand);
             title.TextTrimming = TextTrimming.CharacterEllipsis; heading.Children.Add(title);
             title.VerticalAlignment=VerticalAlignment.Center;title.FontSize=compact?14:18;title.FontWeight=FontWeights.SemiBold;heading.Background=CompactTheme.WhiteSurface;heading.Margin=new Thickness(0,0,0,6);
-            if (compact) headingFrame.Visibility = Visibility.Collapsed;
-            InitializeSelectionStrip(body,compact);
+            if (compact || standalone) headingFrame.Visibility = Visibility.Collapsed;
+            if(standalone){Padding=new Thickness(0);BorderThickness=new Thickness(0);CornerRadius=new CornerRadius(0);body.Margin=new Thickness(0);}
+            InitializeSelectionStrip(body,compact);InitializePhotoSorting(body);
             DockPanel.SetDock(status, Dock.Bottom); body.Children.Add(status); InitializeDetails(body, compact);
 
             var tools = previewTools = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; DockPanel.SetDock(tools, Dock.Top); body.Children.Add(tools);
@@ -375,6 +379,7 @@ namespace FileCompass
         internal async Task<bool> SearchNext(string query)
         {
             if (String.IsNullOrEmpty(query)) return false;
+            if(ShowingDocument&&documentPreview!=null)return await documentPreview.FindAsync(query);
             formatted.IsChecked = false;
             string activeText = text.Text ?? "";
             int start = Math.Min(activeText.Length, text.SelectionStart + text.SelectionLength);
@@ -466,6 +471,7 @@ namespace FileCompass
 
         internal void ShowMessage(string message)
         {
+            ShowPhotoSorting(null);
             Stop(); if (remoteTemplate != null) remoteTemplate.Dispose(); remoteTemplate = null;
             ResetVideoOrigin();
             current = null; lastData = null; currentOffset = 0; text.Text = ""; picture.Source = null; rich.Clear(); richAvailable = false; navigationBar.Visibility = Visibility.Collapsed;
@@ -474,6 +480,7 @@ namespace FileCompass
 
         internal void ShowFile(string path, bool preserveUnchanged = false)
         {
+            ShowPhotoSorting(path);
             if (preserveUnchanged && IsCurrentLocalFile(path)) return;
             if (hoverPreviewOnly && FileViewers.IsVideo(path) && NetworkVideoPath(path))
             {
@@ -496,6 +503,7 @@ namespace FileCompass
 
         internal void ShowRemoteFile(string path, RemoteConnection remote,string revision="")
         {
+            ShowPhotoSorting(null);
             if(currentMode==PreviewMode.Auto&&FileViewers.IsVideo(path)){ShowRemoteVideo(path,remote,revision);return;}
             ResetVideoOrigin();
             if(DocumentPreview.Supports(path)||FileViewers.Kind(path)=="system"||FileViewers.Kind(path)=="image") {ShowDownloadedPreview(path,remote);return;}
@@ -543,15 +551,16 @@ namespace FileCompass
         }
 
         internal void Stop() { localPreviewPath = null; ClearDocumentPreview(); ClearDetails(); version++;ClearVideoPreview(); if (cancellation != null) { cancellation.Cancel(); cancellation.Dispose(); } cancellation = new CancellationTokenSource(); ClearPreparedPreview(); }
-        internal void DisposePreview() { ReleaseSelection();Stop(); cancellation.Dispose(); cancellation = null; if (remoteTemplate != null) remoteTemplate.Dispose(); remoteTemplate = null; }
+        internal void DisposePreview() { photoDisposed=true;ReleaseSelection();Stop(); cancellation.Dispose(); cancellation = null; if (remoteTemplate != null) remoteTemplate.Dispose(); remoteTemplate = null; }
     }
 
     public partial class MainWindow
     {
         internal static Window ShowRichPreviewWindow(Window owner, string path, PreviewMode initialMode = PreviewMode.Auto)
         {
-            var window = new Window(); CopyUi.Style(window, owner, Path.GetFileName(path), 1000); window.Height = 720; window.SizeToContent = SizeToContent.Manual; window.ResizeMode = ResizeMode.CanResize;
-            var preview = new QuickPreviewPane(window.Close);
+            var window = new StandalonePreviewWindow { Owner=owner, Title=Path.GetFileName(path), Width=1000, Height=720, MinWidth=480, MinHeight=320, SizeToContent=SizeToContent.Manual, ResizeMode=ResizeMode.CanResize, WindowStyle=WindowStyle.SingleBorderWindow, WindowStartupLocation=WindowStartupLocation.CenterOwner, Background=CompactTheme.Chrome, Icon=DesktopIcons.Drawing("app"), UseLayoutRounding=true };
+            var preview = new QuickPreviewPane(window.Close,standalone:true);
+            window.PreviewKeyDown+=delegate(object sender,KeyEventArgs e){if(e.Key==Key.Escape){window.Close();e.Handled=true;}};
             if (initialMode != PreviewMode.Auto) preview.SetViewMode(initialMode);
             window.Content = preview; window.Closed += delegate { preview.DisposePreview(); }; preview.ShowFile(path);
             window.Loaded+=async delegate{try{var entries=await Task.Run(()=>Directory.EnumerateFiles(Path.GetDirectoryName(path)).Where(FilePanel.CanPreview).Take(10000).Select(x=>new Entry{FullPath=x,Name=Path.GetFileName(x)}).ToArray());if(window.IsVisible)preview.SetSelection(entries,"local",entry=>preview.ShowFile(entry.FullPath,true),true,path);}catch(IOException){}catch(UnauthorizedAccessException){}};window.Show();

@@ -29,7 +29,7 @@ namespace FileCompass
         }
         internal static int Run(string root)
         {
-            Directory.CreateDirectory(root); var checks = new List<string>(); MainWindow main = null;
+            Directory.CreateDirectory(root); var checks = new List<string>(); MainWindow main = null;string oldQueue=DurableQueue.TestDirectory;DurableQueue.TestDirectory=Directory.CreateDirectory(Path.Combine(root,"queue-state")).FullName;
             Action<bool,string> check = delegate(bool valid, string name) { if (!valid) throw new Exception(name); checks.Add(name); };
             try {
                 var cultureBefore = CultureInfo.CurrentCulture;
@@ -86,7 +86,7 @@ namespace FileCompass
                 NetworkTests.Render(main, Path.Combine(root, "main.png"));
                 File.WriteAllLines(Path.Combine(root, "file-behavior-result.txt"), checks.Concat(new[] { "PASS: " + checks.Count })); return 0;
             } catch (Exception ex) { File.WriteAllText(Path.Combine(root, "file-behavior-result.txt"), String.Join("\n", checks) + "\nFAIL: " + ex); return 1; }
-            finally { if (main != null) main.Close(); }
+            finally { if (main != null) main.Close();DurableQueue.TestDirectory=oldQueue; }
         }
     }
 }

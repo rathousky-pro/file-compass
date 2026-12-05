@@ -18,6 +18,7 @@ def inventory():
     network_dll = SOURCE / "plugins/network" / network_manifest["dll"]["file"]
     assert network_manifest["dll"]["sha256"].lower() == digest(network_dll), "Network DLL hash does not match its manifest"
     groups = {
+        'legacy-doc': ('BSD-3-Clause', ['preview/B2XTranslator-LICENSE.txt']),
         '7zip': ('LGPL-2.1-or-later with unRAR restriction and BSD components', ['plugins/7zip/License.txt']),
         'cloud': ('MIT', ['plugins/cloud/LICENSE.txt']),
         'everything': ('MIT', ['plugins/everything/LICENSE.txt']),
@@ -57,6 +58,7 @@ def inventory():
                 group = path.relative_to(SOURCE / folder).parts[0]
                 if group == 'media':
                     group = 'openmp' if name == 'vcomp140.dll' else 'magick' if name.startswith('Magick.') else 'ffmpeg'
+            elif relative.startswith('preview/legacy-doc/'): group = 'legacy-doc'
             elif name.startswith('Microsoft.Web.WebView2') or folder == 'preview': group = 'webview'
             elif name.startswith('Magick.'): group = 'magick'
             elif name.startswith(('DiscUtils.', 'LTRData.', 'System.Collections.Immutable', 'System.Text.Encoding.CodePages', 'System.Threading.Tasks.Extensions')): group = 'discutils'
@@ -76,6 +78,7 @@ def inventory():
                 license, notices = groups[group]
             for notice in notices: assert (SOURCE / notice).exists(), f'Missing notice: {notice}'
             entries.append(dict(file=relative, sha256=digest(path), component=group, license=license, notices=notices))
+    entries.append(dict(file='preview/exceljs.min.js', sha256=digest(SOURCE / 'preview/exceljs.min.js'), component='exceljs', license='MIT and bundled dependency terms', notices=['preview/ExcelJS-LICENSE.txt', 'preview/ExcelJS-THIRD-PARTY-NOTICES.txt']))
     # Preserve every original legal text and package provenance record, not just a sample.
     legal = set((SOURCE / 'ui/licenses/ssh-keys').glob('*.txt'))
     for _, notices in groups.values():
@@ -97,6 +100,7 @@ def check(refresh=False, installation=None):
     if installation:
         install = Path(installation).resolve()
         def packaged(relative):
+            if relative.startswith(('preview/legacy-doc/', 'preview/ebooks/')) or relative == 'preview/exceljs.min.js': return None  # Embedded in preview.dll; notices also verified centrally below.
             if relative.startswith('ui/licenses/'): return install / relative.replace('ui/', 'libraries/', 1)
             if relative.startswith('ui/icons/'):
                 names = {'LICENSE.txt':'FLUENT-ICONS-LICENSE.txt', 'SOURCE.json':'FLUENT-ICONS-SOURCE.json', 'TOOLBAR-SOURCE.json':'FLUENT-TOOLBAR-SOURCE.json', 'COLOR-SOURCE.json':'FLUENT-COLOR-SOURCE.json'}

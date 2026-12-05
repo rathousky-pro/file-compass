@@ -71,6 +71,7 @@ namespace FileCompass {
    Action<string,string,string,Action,Func<bool>> add=(key,shortcut,icon,run,allowed)=>{var item=new MenuItem{Header=L.Text(key),InputGestureText=shortcut,Tag=key};if(icon!=null)item.Icon=MenuCommandIcon(icon);item.Click+=delegate{SetActive(panel);if(ready()&&allowed())run();};menu.Items.Insert(index++,item);commands.Add(Tuple.Create(item,allowed));};
    Func<bool> local = () => !panel.IsArchive && !panel.IsRemote && !panel.IsVirtualBrowser;
    Func<bool> localFolder = () => local() && selected().Length == 1 && selected()[0].IsDirectory;
+   var shelvesMenu=new MenuItem{Header=L.Text("projection.addToBasket"),InputGestureText="Alt+A",Tag="shelf-add-menu"};menu.Items.Insert(index++,shelvesMenu);shelvesMenu.Items.Add(new MenuItem{Header=L.Text("shelf.choose"),IsEnabled=false});shelvesMenu.SubmenuOpened+=delegate{shelvesMenu.Items.Clear();foreach(var shelf in FileBasket.Data().Shelves){var choice=new MenuItem{Header=shelf.Name};choice.Click+=delegate{SetActive(panel);AddShelfReferences(selected().Select(x=>x.FullPath).ToArray(),shelf.Id);};shelvesMenu.Items.Add(choice);}if(shelvesMenu.Items.Count==0){var choice=new MenuItem{Header=L.Text("shelf.title")};choice.Click+=delegate{SetActive(panel);AddShelfReferences(selected().Select(x=>x.FullPath).ToArray(),"default");};shelvesMenu.Items.Add(choice);}};menu.Opened+=delegate{shelvesMenu.IsEnabled=ready()&&any()&&!panel.IsRemote&&!panel.IsArchive&&!panel.IsExt;};
    add("context.open","Enter","folder",()=>panel.OpenSelected(),()=>panel.List.SelectedItem is Entry);
    add("context.folderNewTab","","folder",async delegate
    {
@@ -84,8 +85,8 @@ namespace FileCompass {
    add("action.findFiles","","search",()=>FindFilesInFolder(selected()[0].FullPath),localFolder);
    add("context.preview","F3","view",()=>panel.ViewSelected(),file);
    add("action.edit","F4","edit",EditSelected,()=>file()&&!panel.IsExt);add("codeEditor.external","Shift+F4","edit",EditExternalSelected,()=>file()&&!panel.IsExt);
-   Func<bool> convertible=()=>!panel.IsRemote&&!panel.IsArchive&&!panel.IsVirtualBrowser&&any()&&selected().All(x=>!x.IsDirectory&&(MediaCatalog.IsImage(x.FullPath)||MediaCatalog.IsAudio(x.FullPath)));
-   add("media.contextConvert","","sync",delegate{var cursor=panel.List.SelectedItem as Entry;var first=cursor!=null&&selected().Contains(cursor)?cursor:selected()[0];OpenMediaConverter(MediaCatalog.IsImage(first.FullPath));},convertible);
+   Func<bool> convertible=()=>!panel.IsRemote&&!panel.IsArchive&&!panel.IsVirtualBrowser&&any()&&selected().All(x=>x.IsDirectory&&!x.IsLink||!x.IsDirectory&&(MediaCatalog.IsImage(x.FullPath)||MediaCatalog.IsAudio(x.FullPath)));
+   add("media.contextConvert","","sync",delegate{var cursor=panel.List.SelectedItem as Entry;var first=cursor!=null&&selected().Contains(cursor)?cursor:selected()[0];OpenMediaConverter(first.IsDirectory||MediaCatalog.IsImage(first.FullPath));},convertible);
    var convert=commands.Last().Item1;
    add("mediaEditor.title","","edit",delegate{OpenMediaEditor(selected().Select(x=>x.FullPath).ToArray(),this,false);},()=>local()&&any()&&selected().All(x=>!x.IsDirectory&&MediaNames.Supported(x.FullPath)));
    var contextualKeys=new HashSet<string>{"context.folderNewTab","context.folderOtherPanel","action.findFiles","action.batchRename","action.createChecksums","mediaEditor.title"};

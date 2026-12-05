@@ -1,67 +1,242 @@
 [
   {
+    "File": "B2XTranslator-LICENSE.txt",
+    "Bytes": 1631,
+    "SHA256": "4ac2aef246b3f46a40ccbb5d084c4ca9b0a06d33c448e1f02dd8018e88ec7a74"
+  },
+  {
     "File": "docx-preview-LICENSE.txt",
     "Bytes": 11558,
-    "SHA256": "8668BF4417D161E4EB4D47D6044526E4914D9EB3C748573D9BB7E87708C1253F"
+    "SHA256": "8668bf4417d161e4eb4d47d6044526e4914d9eb3c748573d9bb7e87708c1253f"
   },
   {
     "File": "docx-preview.min.js",
-    "Bytes": 74418,
-    "SHA256": "FC6C7169F288021080B6AE74F8C7FCA735800E08A71A010F214DCD076FCE3E1A"
+    "Bytes": 75527,
+    "SHA256": "c4a133c65a112799e35b143c572dfff9e923a3bf39b5fd3b07a06aa0f8f530c2"
+  },
+  {
+    "File": "ebooks/comic-book.js",
+    "Bytes": 1811,
+    "SHA256": "7f3bf77561ca77300d5244015fcb1f73805787db246928074dc49fb56c88762e"
+  },
+  {
+    "File": "ebooks/dict.js",
+    "Bytes": 7898,
+    "SHA256": "9c5f7d9d87ebec302594178f8960539a4573830f9ef84c8a915f599047dcc4aa"
+  },
+  {
+    "File": "ebooks/epub.js",
+    "Bytes": 43685,
+    "SHA256": "dfe347495039e9b5991478986ec6b7713cf9efbcd8f475a77ef7b967c5176298"
+  },
+  {
+    "File": "ebooks/epubcfi.js",
+    "Bytes": 13233,
+    "SHA256": "e1a688ad5c84bf31f33cef467f92c7a6d060a0f17ec37c1d3c048e9c7b1cf645"
+  },
+  {
+    "File": "ebooks/eslint.config.js",
+    "Bytes": 789,
+    "SHA256": "01f0806b12bd71b4973cd4890fad3ba00830d82c283ac92a7947e8bd197cad80"
+  },
+  {
+    "File": "ebooks/fb2.js",
+    "Bytes": 12273,
+    "SHA256": "09a7890bf191f1b6c6dd435fae2868b86c75e73e00731b0051c02f2a998a180a"
+  },
+  {
+    "File": "ebooks/fixed-layout.js",
+    "Bytes": 11994,
+    "SHA256": "dbf256a5efea5417e60b68c12623fe34b438d5fc2c11d1830fd46ae696f0e13c"
+  },
+  {
+    "File": "ebooks/footnotes.js",
+    "Bytes": 4161,
+    "SHA256": "d377b45d2ac05290c42873612ec0a92e640938e8be8ed850a467133a883388de"
+  },
+  {
+    "File": "ebooks/LICENSE",
+    "Bytes": 1070,
+    "SHA256": "b621ffc351fe263bc9b09dd0bc1c9332fda9c462a3904c1e4f0b4d3236b9c28c"
+  },
+  {
+    "File": "ebooks/mobi.js",
+    "Bytes": 47716,
+    "SHA256": "016526df13a9f11ee6671a8c74346e1cf41fe6bdfe50165fdcbf744f015694f3"
+  },
+  {
+    "File": "ebooks/NOTICE.txt",
+    "Bytes": 309,
+    "SHA256": "91e1d6cefd7b54caa017e700782b72a900b7beab8b71b022b36b9ca781eed1ce"
+  },
+  {
+    "File": "ebooks/opds.js",
+    "Bytes": 10672,
+    "SHA256": "4b9f2a8f77ba191e1bb892032fd21a4e2ca14e5ff0b14239421d331556fa352f"
+  },
+  {
+    "File": "ebooks/overlayer.js",
+    "Bytes": 7051,
+    "SHA256": "d3d3396e3083277ccbd4f17c407621159b22a407107e43ce75ca3014578094fb"
+  },
+  {
+    "File": "ebooks/paginator.js",
+    "Bytes": 44208,
+    "SHA256": "fb0d13c4492f2633dd54a0b5bbaafc57275eebb23232f8ca5b64c65309cd2eac"
+  },
+  {
+    "File": "ebooks/pdf.js",
+    "Bytes": 7089,
+    "SHA256": "684da69d4366f2fee1e08423d02e727c32c553f2487bba661c6a1870b0508475"
+  },
+  {
+    "File": "ebooks/progress.js",
+    "Bytes": 4255,
+    "SHA256": "544f5e90babc0cb31c5caf971a5f06dd6249ec06600cb62f672fa7179811fde1"
+  },
+  {
+    "File": "ebooks/quote-image.js",
+    "Bytes": 3127,
+    "SHA256": "32df52ebce383bade52d84e7510270e3c192bea51db070f4458a44d3cacf05e7"
+  },
+  {
+    "File": "ebooks/reader-app.js",
+    "Bytes": 2875,
+    "SHA256": "1349555ba714f73995cffc202eba885f71d14f8c63a0e60c841ee5cabea661a8"
+  },
+  {
+    "File": "ebooks/reader.html",
+    "Bytes": 1797,
+    "SHA256": "b4ca4217c98efe6e9254e4eb787ff7215b6227e7519a89679355296eb256f172"
+  },
+  {
+    "File": "ebooks/reader.js",
+    "Bytes": 8883,
+    "SHA256": "a31da690c0deea3f4865bc00798d4b839ccaa8811fe1ede2e8cc7ee4ab41e57e"
+  },
+  {
+    "File": "ebooks/rollup.config.js",
+    "Bytes": 1082,
+    "SHA256": "4f2526f2af90a2ea4fc1030dbce8426f916366f111ed1c3851e6100c82ad2207"
+  },
+  {
+    "File": "ebooks/search.js",
+    "Bytes": 5651,
+    "SHA256": "31e846bdc095a645de0e94f7baa2c9e136561a363a2f774d4032e72cfa1fb0ef"
+  },
+  {
+    "File": "ebooks/text-walker.js",
+    "Bytes": 1531,
+    "SHA256": "4ad740ab6142b5be428700ef4d270253cef6649cf6e047ae7d2698a7aec65e92"
+  },
+  {
+    "File": "ebooks/tts.js",
+    "Bytes": 9568,
+    "SHA256": "530d34605b758a5e2260438964a85bb9909bcb49e8848e303fe22cac63859026"
+  },
+  {
+    "File": "ebooks/uri-template.js",
+    "Bytes": 2010,
+    "SHA256": "28bd96a9960cbfb07e14d4b9e9f334f28d1c3c96cbd8d58880631dcb1387e9f6"
+  },
+  {
+    "File": "ebooks/vendor/fflate-LICENSE.txt",
+    "Bytes": 1069,
+    "SHA256": "0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551"
+  },
+  {
+    "File": "ebooks/vendor/fflate.js",
+    "Bytes": 3857,
+    "SHA256": "e63bcc21f83a43e5f71d5cbefd351ff4d4dbd57bef8b29ad65c8bd65752f6e6b"
+  },
+  {
+    "File": "ebooks/vendor/zip-LICENSE.txt",
+    "Bytes": 1501,
+    "SHA256": "1b7ebc8d7889ed25491484ab2b102370742ca6c0b26650a0c62cc2269b579b84"
+  },
+  {
+    "File": "ebooks/vendor/zip.js",
+    "Bytes": 36512,
+    "SHA256": "2a0d43157e4a447c6e43351225758795b75a33e8dfec10c6767248df2182949a"
+  },
+  {
+    "File": "ebooks/view.js",
+    "Bytes": 23025,
+    "SHA256": "aa1afa0f83f51ea373486e52ba3344d2363ad6fe74524bb7dfaaa6495d6a7fa5"
+  },
+  {
+    "File": "ExcelJS-LICENSE.txt",
+    "Bytes": 1084,
+    "SHA256": "2ed526b7e7c7681dc2347995b5036ddf73dc27d0539cdea59b6d4a72b63a57a0"
+  },
+  {
+    "File": "ExcelJS-THIRD-PARTY-NOTICES.txt",
+    "Bytes": 136862,
+    "SHA256": "224e653c4f1aaf4628b3e4069e7fdb2d45a970804c08927a300b87131afe3bab"
+  },
+  {
+    "File": "exceljs.min.js",
+    "Bytes": 947702,
+    "SHA256": "7e49da68588e250dbb8bba190d2caa8ab3787cc0284bda1d8b2f805c4df742c9"
   },
   {
     "File": "index.html",
-    "Bytes": 978,
-    "SHA256": "684D06C8B177CC2EF805831E9AB9BF251F9C06DF388C374B5ECB840CEEDF5213"
+    "Bytes": 1932,
+    "SHA256": "2208d92e3edafcd430877fb3fb8d2c31c689fe09ac912d8a197bef89a0323231"
   },
   {
     "File": "JSZip-LICENSE.txt",
     "Bytes": 33753,
-    "SHA256": "566C953C6090B1218CA6217DD7359D45DDE46581968586DC607D59A78AF6A9C4"
+    "SHA256": "566c953c6090b1218ca6217dd7359d45dde46581968586dc607d59a78af6a9c4"
   },
   {
     "File": "jszip.min.js",
     "Bytes": 97630,
-    "SHA256": "ACC7E41455A80765B5FD9C7EE1B8078A6D160BBBCA455AEAE854DE65C947D59E"
+    "SHA256": "acc7e41455a80765b5fd9c7ee1b8078a6d160bbbca455aeae854de65c947d59e"
+  },
+  {
+    "File": "legacy-doc/b2xtranslator.dll",
+    "Bytes": 403456,
+    "SHA256": "62982b7ddaed73c28b546837bc999d07a0456e06f8fac396a681b8ec983f0cfe"
+  },
+  {
+    "File": "legacy-doc/b2xtranslator.doc.dll",
+    "Bytes": 213504,
+    "SHA256": "9179be85495031652dbef86ed846d91b24881a781e2c0f7025afb81e8b34785d"
   },
   {
     "File": "SheetJS-LICENSE.txt",
     "Bytes": 11355,
-    "SHA256": "4D2A38AC35CDA06A555C84074A819D413339CD3691B822CAE50F8F322FE01F64"
+    "SHA256": "4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64"
+  },
+  {
+    "File": "spreadsheet.js",
+    "Bytes": 16759,
+    "SHA256": "48b630655c961a563bb24d4e4bfd739f079a37118dca7881ec6dda1d7ea3a9bc"
   },
   {
     "File": "viewer.js",
-    "Bytes": 2550,
-    "SHA256": "B540F5FBD84427A12B5DBF00F1C7B229E946C9CA6730C0CCC32B5332A3A4E0B1"
+    "Bytes": 2586,
+    "SHA256": "c5fa45eceb3658f0f57176f35592383ef219cb794e7d2c4d031b771f41d47b26"
   },
   {
     "File": "WebView2-LICENSE.txt",
     "Bytes": 1487,
-    "SHA256": "0AF8F1B807512AAE39C2AC1AA4D0CAE65CABECB6FD554B8439A5162A0D6ECA55"
+    "SHA256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
   },
   {
     "File": "WebView2-NOTICE.txt",
     "Bytes": 3894,
-    "SHA256": "106423785C5B7EBA0A8E61D1837F2132E9C828E20AD530F565D981C1DF60DD90"
+    "SHA256": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90"
   },
   {
     "File": "WebView2Loader.dll",
     "Bytes": 194912,
-    "SHA256": "3426DCC55FDFB8B5E7AC623CF33B4CCF283FBF68A0C5A65BDDFDB4D749A8ABEE"
+    "SHA256": "3426dcc55fdfb8b5e7ac623cf33b4ccf283fbf68a0c5a65bddfdb4d749a8abee"
   },
   {
     "File": "xlsx.full.min.js",
     "Bytes": 951904,
-    "SHA256": "CC015130AA8521E7F088F88898EBA949CCDCBFB38DF0BD129B44B7273C3A6F41"
-  },
-  {
-    "File": "Microsoft.Web.WebView2.Core.dll",
-    "Bytes": 698208,
-    "SHA256": "D60E6E94245078CB56E44EBD5F360DC04BF18E460136BE93BFC4CFCA43B98505"
-  },
-  {
-    "File": "Microsoft.Web.WebView2.Wpf.dll",
-    "Bytes": 86368,
-    "SHA256": "F05A06BBC03AFCB83DC98168B8D343D9015B2A533EDBFAC90C52D88894B653E4"
+    "SHA256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41"
   }
 ]

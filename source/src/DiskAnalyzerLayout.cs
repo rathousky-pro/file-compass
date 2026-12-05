@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -41,7 +41,7 @@ namespace FileCompass {
             DockPanel.SetDock(diagnosticControls,Dock.Top);diagnosticControls.Margin=new Thickness(0,0,0,8);diagnosticPage.Children.Add(diagnosticControls);
             diagnostics.MaxHeight=Double.PositiveInfinity;diagnostics.VerticalAlignment=VerticalAlignment.Stretch;diagnostics.Margin=new Thickness(0);diagnosticPage.Children.Add(diagnostics);
 
-            var results=new DockPanel();
+            var results=new DockPanel();InitializeAnalyzerInsights(results);
             var chartPane=(DockPanel)chartControls.Parent;chartPane.Children.Remove(chartControls);
             ShareChoice.Margin=new Thickness(0,0,0,4);ShareChoice.ToolTip=L.Text("analyzer.share");chartControls.Children.Add(ShareChoice);
             chartControls.Children.Remove(ChartChoice);

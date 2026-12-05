@@ -85,19 +85,19 @@ namespace FileCompass {
       string identity=Identity(path);if(identities.Add(identity))candidates.Add(new DuplicateFile{Path=path,Bytes=file.Length,Modified=file.LastWriteTimeUtc,Identity=identity});}
     }catch(IOException ex){warning(path+": "+ex.Message);}catch(UnauthorizedAccessException ex){warning(path+": "+ex.Message);}
    }
-   var result=new List<DuplicateFile>();int group=0;
+   var fingerprints=new DuplicateFingerprintCache();var result=new List<DuplicateFile>();int group=0;
    Func<string,string> normalize=s=>options.IgnoreCase?s.ToUpperInvariant():s;
    foreach(var size in candidates.GroupBy(x=>Tuple.Create(options.Content||options.Size?x.Bytes:0L,options.Name?normalize(options.IgnoreExtension?System.IO.Path.GetFileNameWithoutExtension(x.Path):x.Name):"",options.Date?x.Modified.Ticks:0L,options.Extension?normalize(System.IO.Path.GetExtension(x.Path)):"")).Where(x=>x.Count()>1)){
     var likely=new List<DuplicateFile>();
     if(options.Content){
      var samples=new Dictionary<string,List<DuplicateFile>>();
-     foreach(var file in size){try{progress(L.Text("duplicates.phaseSample")+" "+(++sampled)+" · "+file.Path);string sample=Sample(file,token);List<DuplicateFile> list;if(!samples.TryGetValue(sample,out list))samples[sample]=list=new List<DuplicateFile>();list.Add(file);}catch(IOException ex){warning(file.Path+": "+ex.Message);}catch(UnauthorizedAccessException ex){warning(file.Path+": "+ex.Message);}}
+     foreach(var file in size){try{progress(L.Text("duplicates.phaseSample")+" "+(++sampled)+" · "+file.Path);string sample=fingerprints.Get(file.Path,file.Bytes,file.Modified,true,()=>Sample(file,token));List<DuplicateFile> list;if(!samples.TryGetValue(sample,out list))samples[sample]=list=new List<DuplicateFile>();list.Add(file);}catch(IOException ex){warning(file.Path+": "+ex.Message);}catch(UnauthorizedAccessException ex){warning(file.Path+": "+ex.Message);}}
      likely.AddRange(samples.Values.Where(x=>x.Count>1).SelectMany(x=>x));
     }else likely.AddRange(size);
     var hashes=new Dictionary<string,List<DuplicateFile>>();
     foreach(var file in likely){
      token.ThrowIfCancellationRequested();
-     try{progress(L.Text(options.Content?"duplicates.phaseHash":"duplicates.phaseGroup")+" "+(++hashed)+" · "+file.Path);if(options.Content)file.Digest=Digest(file.Path,file.Bytes,file.Modified,token);
+     try{progress(L.Text(options.Content?"duplicates.phaseHash":"duplicates.phaseGroup")+" "+(++hashed)+" · "+file.Path);if(options.Content)file.Digest=fingerprints.Get(file.Path,file.Bytes,file.Modified,false,()=>Digest(file.Path,file.Bytes,file.Modified,token));
       string key=file.Digest??"";List<DuplicateFile> list;if(!hashes.TryGetValue(key,out list))hashes[key]=list=new List<DuplicateFile>();list.Add(file);
      }catch(IOException ex){warning(file.Path+": "+ex.Message);}catch(UnauthorizedAccessException ex){warning(file.Path+": "+ex.Message);}
     }
@@ -106,7 +106,7 @@ namespace FileCompass {
      group++;var matches=equal.OrderBy(x=>x.Path,StringComparer.OrdinalIgnoreCase).ToList();foreach(var file in matches){file.Group=group;result.Add(file);}if(foundGroup!=null)foundGroup(matches);
     }
    }
-   return result;
+   fingerprints.Save();progress(L.Format("discover.cacheHits",fingerprints.Hits));return result;
   }
   internal static void SelectCopies(IEnumerable<DuplicateFile> files) {
    foreach(var group in files.GroupBy(x=>x.Group)){bool first=true;foreach(var file in group){file.Selected=!first;first=false;}}

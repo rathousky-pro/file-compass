@@ -33,6 +33,8 @@
     <Content Include="help\images\*.png" Link="help\images\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="src\*Tests.cs" Condition="'$(Configuration)' == 'Debug'" />
     <PackageReference Include="System.Management" Version="10.0.0" GeneratePathProperty="true" />
+    <Reference Include="b2xtranslator"><HintPath>preview\legacy-doc\b2xtranslator.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="b2xtranslator.doc"><HintPath>preview\legacy-doc\b2xtranslator.doc.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="DiscUtils.Ext"><HintPath>ui\DiscUtils.Ext.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="DiscUtils.Core"><HintPath>ui\DiscUtils.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="DiscUtils.Streams"><HintPath>ui\DiscUtils.Streams.dll</HintPath><Private>false</Private></Reference>

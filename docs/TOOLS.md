@@ -53,7 +53,7 @@ Preview/Ctrl+Q/Ctrl+Shift+Q show source highlighting or rendered Markdown; the f
 
 Markdown supports headings, lists, tables and code blocks. Embedded HTML is not executed, links are inactive and remote images are not downloaded. Text preview reads a bounded initial 128 KiB page.
 
-File → Edit tags (also in the context menu) adds/replaces/removes tags. A quick filter such as `#Important` selects matching items; Commands → Files by tags also finds tagged files elsewhere. Tags live in the local profile and do not modify file content. File Compass moves/renames preserve tags; external moves are not automatically tracked. Where physical identity is available, a new file at the old path does not inherit old tags.
+File → Edit tags (also in the context menu) adds/replaces/removes tags. A quick filter such as `#Important` selects matching items; Commands → Files by tags also finds tagged files elsewhere. Tags live in the local profile and do not modify file content. File Compass moves/renames preserve tags; external moves on the same local volume can be repaired by file identity where supported. Where physical identity is available, a new file at the old path does not inherit old tags.
 
 ## Workspaces, basket and recursive listings
 
@@ -175,3 +175,29 @@ Missing or broken Windows associations for external editing now show the native 
 The analyzer waits for **Start** so scope and minimum-size filters can be configured first. Chart type selection is above the chart; result and chart panes have priority over options. SMART cards distinguish detected HDD, SSD and NVMe types, with unknown types retained explicitly. Supported tools dock via **Background** and restore via **Detail**.
 
 Image conversion uses the matched Magick.NET Q8 OpenMP x64 15.1.0 package. Whole-file workers share a CPU thread budget; codec limits still apply. Audio workers process separate whole files with FFmpeg. Parallelism above the logical CPU count is permitted, but does not guarantee acceleration. Progress percentages have a dedicated column. Queue ETA uses source duration (audio) or image work estimates, observed throughput and the parallel schedule; it warms up and remains an estimate. Final verification/commit is a distinct finishing phase. Some MP3 metadata duration estimates can currently cause false duration-check rejection.
+
+## Organizational annotations and Places
+
+File / Edit tags (Alt+T) edits chip-based tags, 0–5 ratings and comments for local files and folders. Mixed tags are tri-state; only explicit tag deltas, changed ratings and opted-in comments are written. Alt+0 through Alt+5 rates the local selection. Annotations stay outside file contents and appear in preview controls, tooltips and optional sortable Rating, Tags and Comment columns. Quick filters support `tag:`, `rating:` (minimum) and `comment:`. The tag manager handles rename/merge, colors, removal, unused names and XML backup/import; import backs up first and preserves existing ratings/comments. External same-volume moves can be resolved by file ID without recursively scanning disks.
+
+Ctrl+B toggles Places: pinned favorites, groups, recent/frequent folders, workspaces, tag collections and common locations. Ctrl+P searches these locations, accepts paths/environment variables and completes directories with Tab. Favorites support explicit editing, pinning, reorder and grouping by drag/drop, availability checks and pane pairs. Recent places are recorded after a short stable visit; repeated refreshes do not inflate visit counts. History entries can be forgotten.
+
+
+## Unified discovery, operations and panel responsiveness
+
+Ctrl+Shift+F and the search button beside the quick filter open unified discovery for local panels. Scopes are current folder, subfolders and whole computer (Everything must be running). Name/mask, minimum size, modified-from, tag and minimum rating combine with AND; saved profiles persist in discovery-filters.xml. The week shortcut resolves to a fixed Monday date when selected. Results arrive in batches; superseded requests are cancelled. Local content search uses the existing bounded text/document readers. Whole-computer content searches are rejected explicitly. Existing candidate limits (20,000) still apply; filters based on annotations are applied after candidate enumeration.
+
+Duplicate scans reuse local NTFS fingerprints only when file identity, size, last-write, creation and filesystem change time still match. Network/unsupported identities bypass the cache. The XML cache retains at most 10,000 entries. Final recycle verification always hashes the content independently. Keeper rules support preferred folder, oldest/newest and shortest/longest path.
+
+Commands → Operations overview combines active and waiting copies, open dockable tools and recent completed journal entries. Detail, pause/resume and cancel use existing operation controls and are disabled when unavailable. It does not impose a new global scheduler on converters.
+
+Local folder navigation publishes one early batch of at least 256 rows, cancels outdated metadata work, uses association icons during enumeration and resolves custom executable/shortcut icons for visible rows. Quick filtering prepares the query once per pass; toolbar filtering over 2,000 or more rows is debounced by 100 ms. Diagnostic --discovery-performance-test verifies row/filter counts and records first-batch render-dispatch timing, complete navigation/layout and filtering separately. It is an in-process warm-cache measurement without OS cache flushing; it is not a copy benchmark or a direct MagnumOpus comparison.
+
+
+## Photo triage, sync review and analyzer guidance
+
+Interactive local image previews share ratings (Alt+0–5), additive tags and preset move destinations persisted in photo-folders.xml. Hover/remote/archive previews remain read-only. Moves use the existing journaled queue with Verify and RenameAll; successful completion advances the selection. Removing a destination removes the preset only. Existing annotation migration follows moved files.
+
+Synchronization review classifies physical left-only/right-only rows independently of source direction, changed/equal/conflict/protected rows and summarizes overwrites/deletions for the entire plan. Table filters do not change execution scope. Protected relative prefixes (semicolon-separated, default .git) force Skip for descendants and protect containing directories against mirrored deletion. Action selectors cannot override them; local, remote and bidirectional engines reject mutated protected actions before writes. Protection changes invalidate the plan.
+
+Analyzer results explain logical sizes, skipped items, filters and partial scans, and link to large files, duplicates for the selected scope and a separate project-output preview. Commands also exposes the cleanup preview under disk tools. Cleanup recognizes only bin/obj with a sibling .NET project, target with Cargo.toml, and node_modules with package.json. It does not infer dist/build, preselect candidates, traverse links/junctions, or clean network locations. Before recycling, it revalidates the project digest, directory identity and names/identities/sizes/last-write inventory. Changed candidates require a new scan. Scans are cancellable and bounded to 50,000 visited project folders and 200,000 inventory records per candidate. This preview is distinct from analyzer scans and never triggers deletion on its own.

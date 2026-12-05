@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -100,6 +100,7 @@ namespace FileCompass
         }
         internal static List<OperationItem> Apply(SyncPlan plan, CopyControl control, Action<string, double> progress, List<OperationItem> result = null)
         {
+            SyncReview.Validate(plan);
             if (plan.Rows.Any(x => x.Reverse)) return BidirectionalSync.Apply(plan, control, progress, result);
             if (plan.SourceLocation != null) return RemoteDirectorySync.Apply(plan,control,progress,result);
             result = result ?? new List<OperationItem>();

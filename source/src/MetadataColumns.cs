@@ -12,8 +12,9 @@ using System.Xml;
 using System.Xml.Serialization;
 namespace FileCompass {
     internal static class MetadataColumn {
-        internal static readonly string[] Keys = { "dimensions", "megapixels", "taken", "camera", "pages", "sheets", "slides", "author", "title", "duration", "artist", "album", "audioBitrate", "fontFamily", "productVersion", "architecture" };
-        internal static string Caption(string key) { return L.Text("details."+key); }
+        internal static readonly string[] Keys = { "fcRating", "fcTags", "fcComment", "dimensions", "megapixels", "taken", "camera", "pages", "sheets", "slides", "author", "title", "duration", "artist", "album", "audioBitrate", "fontFamily", "productVersion", "architecture" };
+        internal static bool IsAnnotation(string key){return key=="fcRating"||key=="fcTags"||key=="fcComment";}
+        internal static string Caption(string key) { return L.Text(key=="fcRating"?"organize.rating":key=="fcTags"?"organize.tags":key=="fcComment"?"organize.comment":"details."+key); }
         internal static bool IsSort(string key) { return key != null && key.StartsWith("Meta:") && Keys.Contains(key.Substring(5)); }
         internal static string Value(FileDetails data, string key) {
             var row=data.Rows.FirstOrDefault(x=>x.Key==key);
@@ -36,6 +37,7 @@ namespace FileCompass {
             return value;
         }
         internal static int Compare(Entry a,Entry b,string key,int direction,bool natural) {
+            if(IsAnnotation(key)){int comparison=key=="fcRating"?a.Rating.CompareTo(b.Rating):StringComparer.CurrentCultureIgnoreCase.Compare(key=="fcTags"?a.TagsLabel:a.Comment,key=="fcTags"?b.TagsLabel:b.Comment);return(comparison==0?FileBehavior.CompareNames(a.FullName,b.FullName,natural):comparison)*direction;}
             object av=SortValue(key,a.MetadataValues.ContainsKey(key)?a.MetadataValues[key]:""),bv=SortValue(key,b.MetadataValues.ContainsKey(key)?b.MetadataValues[key]:"");
             if(av==null||bv==null){if(av!=bv)return av==null?1:-1;}
             int result=av==null?0:av.GetType()==bv.GetType()&&av is IComparable?((IComparable)av).CompareTo(bv):StringComparer.CurrentCultureIgnoreCase.Compare(Convert.ToString(av),Convert.ToString(bv));
@@ -44,7 +46,8 @@ namespace FileCompass {
     }
     public partial class Entry {
         Dictionary<string,string> metadataValues=new Dictionary<string,string>();
-        public Dictionary<string,string> MetadataValues {get{return metadataValues;}}
+        public Dictionary<string,string> MetadataValues {get{metadataValues["fcRating"]=RatingLabel;metadataValues["fcTags"]=TagsLabel;metadataValues["fcComment"]=Comment;return metadataValues;}}
+        internal void AnnotationsChanged(){if(PropertyChanged!=null)foreach(string property in new[]{"MetadataValues","RatingLabel","AnnotationSummary","TagBadges","NameToolTip"})PropertyChanged(this,new System.ComponentModel.PropertyChangedEventArgs(property));}
         internal bool ColumnMetadataLoaded;
         internal void SetColumnMetadata(FileDetails data) {
             metadataValues=MetadataColumn.Keys.ToDictionary(x=>x,x=>MetadataColumn.Value(data,x));
@@ -304,6 +307,7 @@ namespace FileCompass {
             }
         }
         void ScheduleColumnMetadata() {
+            ScheduleVisibleIcons();
             if(columnScanQueued||MetadataColumnKeys.Length==0)return;
             columnScanQueued=true;
             Dispatcher.BeginInvoke(new Action(delegate {
@@ -328,6 +332,7 @@ namespace FileCompass {
             }catch(OperationCanceledException){}
         }
         internal async Task RequestColumnMetadata(Entry entry) {
+            if(!MetadataColumnKeys.Any(key=>!MetadataColumn.IsAnnotation(key)))return;
             if(entry.IsDirectory||entry.IsLink||entry.ColumnMetadataLoaded||columnPending.Contains(entry)||columnCancellation.IsCancellationRequested)return;
             var token=columnCancellation.Token;
             if(columnPending.Count>=100)return;

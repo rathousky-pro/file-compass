@@ -11,7 +11,7 @@ using System.Windows.Controls.Primitives;
 
 namespace FileCompass
 {
-    internal sealed class DirectorySyncWindow : Window
+    internal sealed partial class DirectorySyncWindow : Window
     {
         readonly string left, right;
         readonly SyncLocation leftLocation,rightLocation;
@@ -27,7 +27,7 @@ namespace FileCompass
         internal DirectorySyncWindow(MainWindow owner,SyncLocation leftPath,SyncLocation rightPath,bool sync)
         {
             main = owner; leftLocation = leftPath; rightLocation = rightPath; left = leftPath.Caption; right = rightPath.Caption;
-            CopyUi.Style(this, owner, sync ? L.Text("sync.title") : L.Text("compare.title"), 1100); Height = 720; MinWidth = 850; MinHeight = 560; ResizeMode = ResizeMode.CanResize; SizeToContent = SizeToContent.Manual;
+            CopyUi.Style(this, owner, sync ? L.Text("sync.title") : L.Text("compare.title"), 1100); Height = 800; MinWidth = 850; MinHeight = 650; ResizeMode = ResizeMode.CanResize; SizeToContent = SizeToContent.Manual;
             var body = new DockPanel { Margin = new Thickness(12) }; Content = body;
             var buttons = FluentTheme.Actions(); DockPanel.SetDock(buttons, Dock.Bottom); body.Children.Add(buttons);
             compare = CopyUi.Button(L.Text("action.compare"), async delegate { await Compare(); }); compare.IsDefault = true; buttons.Children.Add(compare);
@@ -38,8 +38,9 @@ namespace FileCompass
             var top = new StackPanel(); DockPanel.SetDock(top, Dock.Top); body.Children.Add(top);
             options = FluentTheme.Section(top, L.Text("compare.foldersAndRulesGroup"));
             options.Children.Add(DirectionTiles());
-            options.Children.Add(contents); options.Children.Add(mirror); options.Children.Add(same);
+            var checks=new WrapPanel();foreach(var checkbox in new[]{contents,mirror,same}){checkbox.Margin=new Thickness(0,4,12,4);checks.Children.Add(checkbox);}options.Children.Add(checks);
             options.Children.Add(new TextBlock { Text = L.Text("sync.directionHelp"), TextWrapping = TextWrapping.Wrap, Foreground = FluentTheme.Muted });
+            InitializeSyncReview(top);
             var columns = new GridView();
             foreach (var column in new[] { new[] { L.Text("column.item"), "Relative", "240" }, new[] { L.Text("column.source"), "SourceInfo", "190" }, new[] { L.Text("column.target"), "TargetInfo", "190" }, new[] { L.Text("column.difference"), "Difference", "150" }, new[] { L.Text("column.plan"), "Action", "110" } })
                 columns.Columns.Add(new GridViewColumn { Header = column[0], Width = Int32.Parse(column[2]), DisplayMemberBinding = L.Binding(column[1]) });
@@ -78,24 +79,18 @@ namespace FileCompass
 
         }
 #endif
-        void Invalidate() { plan = null; list.ItemsSource = null; apply.IsEnabled = false; status.Text = L.Text("compare.settingsChanged"); }
-        void Display(bool refresh = true)
-        {
-            if (plan == null) return;
-            if (refresh) list.ItemsSource = plan.Rows.Where(x => same.IsChecked == true || x.Action != L.Text("action.keep") || x.Difference == L.Text("compare.onlyInTarget")).ToArray();
-            status.Text = L.Text("compare.itemCountPrefix") + plan.Rows.Count + L.Text("compare.copyCountPrefix") + plan.Rows.Count(x => x.Action == L.Text("action.copy") || x.Action == L.Code("action.overwrite")) + L.Text("compare.newFolderCountPrefix") + plan.Rows.Count(x => x.Action == L.Text("compare.createFolderPlan")) + L.Text("compare.deleteCountPrefix") + plan.Rows.Count(x => x.Action == L.Text("action.remove")) + L.Text("compare.conflictCountPrefix") + plan.Rows.Count(x => x.Action == L.Text("state.conflict"));
-            apply.IsEnabled = !running && !plan.Rows.Any(x => x.Action == L.Text("state.conflict")) && plan.Rows.Any(x => x.Action != L.Text("action.keep"));
-        }
-        void Busy(bool value) { running = value; list.IsEnabled = options.IsEnabled = compare.IsEnabled = !value; apply.IsEnabled = false; }
+        void Invalidate() { plan = null; reviewFilters.Children.Clear();list.ItemsSource = null; apply.IsEnabled = false; status.Text = L.Text("compare.settingsChanged"); }
+        void Display(bool refresh = true) { DisplayReview(refresh); }
+        void Busy(bool value) { running = value; protectedPaths.IsEnabled=reviewFilters.IsEnabled=!value; list.IsEnabled = options.IsEnabled = compare.IsEnabled = !value; apply.IsEnabled = false; }
         internal async Task Compare()
         {
             bool reverse = direction.SelectedIndex == 1, hash = contents.IsChecked == true, remove = mirror.IsChecked == true && direction.SelectedIndex != 2, both = direction.SelectedIndex == 2; plan = null; list.ItemsSource = null; Busy(true);
             using (control = new CopyControl()) {
                 status.Text = L.Text("compare.runningInBackground");
-                try { plan = await Task.Run(delegate { return leftLocation.Template == null && rightLocation.Template == null ? DirectorySync.Compare(reverse ? right : left, reverse ? left : right, hash, remove, control.Check, both) : RemoteDirectorySync.Compare(reverse ? rightLocation : leftLocation,reverse ? leftLocation : rightLocation,hash,remove,control,both); }); }
+                try { plan = await Task.Run(delegate { return leftLocation.Template == null && rightLocation.Template == null ? DirectorySync.Compare(reverse ? right : left, reverse ? left : right, hash, remove, control.Check, both) : RemoteDirectorySync.Compare(reverse ? rightLocation : leftLocation,reverse ? leftLocation : rightLocation,hash,remove,control,both); }); SyncReview.Protect(plan,protectedPaths.Text); }
                 catch (OperationCanceledException) { status.Text = L.Text("compare.cancelledStatus"); }
-                catch (Exception ex) { status.Text = L.Text("compare.failedPrefix") + ex.Message; }
-                finally { Busy(false); if (plan != null) { foreach (var row in plan.Rows) row.PropertyChanged += delegate { Display(false); }; Display(); } }
+                catch (Exception ex) { plan=null;status.Text = L.Text("compare.failedPrefix") + ex.Message; }
+                finally { Busy(false); if (plan != null) { foreach (var row in plan.Rows) row.PropertyChanged += delegate(object sender,System.ComponentModel.PropertyChangedEventArgs args) { if(args.PropertyName=="Action")Display(false); }; Display(); } }
             } control = null;
         }
         async Task Apply()

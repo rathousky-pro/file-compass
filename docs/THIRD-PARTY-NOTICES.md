@@ -1,5 +1,13 @@
 # Third-party notices
 
+## Document previews: ExcelJS and legacy Word
+
+ExcelJS 4.4.0 browser distribution is bundled unmodified inside `preview.dll` (MIT, copyright Guyon Roche). The original license and bundled-source/dependency notices are distributed as `preview/ExcelJS-LICENSE.txt` and `preview/ExcelJS-THIRD-PARTY-NOTICES.txt`, and in the central `help/licenses/original/preview` folder. ExcelJS supplies XLSX/XLSM document structure and styling; SheetJS remains the value/number-format parser and the reader for XLS/XLSB/ODS. No spreadsheet macros or formulas are executed by File Compass.
+
+B2XTranslator 1.0.2 (`b2xtranslator.dll` and `b2xtranslator.doc.dll`) is embedded inside `preview.dll` and retains its BSD-3-Clause license, copyright 2017 Evolution Recruitment Solutions and 2008-2009 DIaLOGIKa. See `preview/B2XTranslator-LICENSE.txt`. DOC conversion runs in a bounded child process, then uses the existing Apache-2.0 docx-preview renderer (pinned 0.4.1). RTF uses the WPF runtime and introduces no new third-party parser.
+
+Embedding these dependencies does not relicense them or remove attribution requirements. The component inventory records hashes of the original inputs; `preview/manifest.json` records every bundled preview input. `tools/update-preview-inventory.cjs` regenerates notices from the pinned ExcelJS source map and referenced original package licenses; reference versions are not asserted to reconstruct an unpublished upstream browser build lockfile.
+
 Paths below refer to the installation root unless a source path is stated. Original upstream license/copyright texts are retained with each component; this English inventory does not replace them.
 
 Original File Compass code is MIT-licensed, copyright (c) 2026 Jan Rathouský.

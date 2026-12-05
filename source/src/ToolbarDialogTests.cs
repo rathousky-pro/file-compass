@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
@@ -45,16 +45,12 @@ var activities=(StackPanel)typeof(MainWindow).GetField("copyActivities",BindingF
 activities.Children.Add(new CopyActivity("Mazání: one.txt",delegate{}));
 typeof(MainWindow).GetMethod("ShowActivityDetails",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(main,null);
 var details=Application.Current.Windows.Cast<Window>().First(x=>x!=main && x.Title==L.Text("queue.progressAndQueue"));details.UpdateLayout();check(details.ActualHeight<300,"single deletion activity fits compact details "+mode);NextStageTests.Draw(details,Path.Combine(root,"activity-"+mode+".png"));details.Close();activities.Children.Clear();
-Exception modalError=null;
-main.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(delegate {var w=Application.Current.Windows.Cast<Window>().First(x=>x!=main && x.Title==L.Text("queue.copyTitle"));try{w.UpdateLayout();NextStageTests.Draw(w,Path.Combine(root,"queue-"+mode+".png"));check(w.ActualHeight<360,"empty local queue compact "+mode+" height="+w.ActualHeight+" min="+w.MinHeight+" size="+w.SizeToContent+" desired="+((FrameworkElement)w.Content).DesiredSize);}catch(Exception ex){modalError=ex;}finally{w.Close();}}));
-typeof(MainWindow).GetMethod("ShowCopyQueue",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(main,null);if(modalError!=null)throw modalError;
-var jobType=typeof(MainWindow).GetNestedType("CopyJob",BindingFlags.NonPublic);
-Func<string,object> makeJob=delegate(string filename){var j=Activator.CreateInstance(jobType,true);jobType.GetField("Sources").SetValue(j,new[]{Path.Combine(a,filename)});jobType.GetField("Options").SetValue(j,new CopyOptions { Target=b });return j;};
-var runningField=typeof(MainWindow).GetField("runningCopyJob",BindingFlags.Instance|BindingFlags.NonPublic);runningField.SetValue(main,makeJob("running.bin"));
-var activeField=typeof(MainWindow).GetField("copyRunning",BindingFlags.Instance|BindingFlags.NonPublic);activeField.SetValue(main,true);
-var queueObject=typeof(MainWindow).GetField("copyJobs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(main);queueObject.GetType().GetMethod("Enqueue").Invoke(queueObject,new[]{makeJob("waiting.bin")});
-main.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(delegate{var w=Application.Current.Windows.Cast<Window>().First(x=>x!=main && x.Title==L.Text("queue.copyTitle"));try{w.UpdateLayout();check(FluentUiTests.Children<GroupBox>(w).Count()==2,"running and waiting queues have separate panels "+mode);check(FluentUiTests.Children<ListBox>(w).Any(x=>x.Items.Count==1),"queued job appears in waiting list "+mode);check(FluentUiTests.Children<TextBlock>(w).Any(x=>x.Text.Contains("running.bin")),"active source appears in running panel "+mode);NextStageTests.Draw(w,Path.Combine(root,"queue-populated-"+mode+".png"));}catch(Exception ex){modalError=ex;}finally{w.Close();}}));
-typeof(MainWindow).GetMethod("ShowCopyQueue",BindingFlags.Instance|BindingFlags.NonPublic).Invoke(main,null);queueObject.GetType().GetMethod("Clear").Invoke(queueObject,null);activeField.SetValue(main,false);runningField.SetValue(main,null);if(modalError!=null)throw modalError;
+main.ShowAllOperations();
+var operations=Application.Current.Windows.Cast<Window>().First(x=>x!=main && x.Title==L.Text("discover.queueTitle"));operations.UpdateLayout();
+check(FluentUiTests.Children<DataGrid>(operations).Single().Columns.Count==5,"unified operations expose title state target progress and errors "+mode);NextStageTests.Draw(operations,Path.Combine(root,"queue-"+mode+".png"));operations.Close();
+var jobType=typeof(MainWindow).GetNestedType("CopyJob",BindingFlags.NonPublic);var job=Activator.CreateInstance(jobType,true);jobType.GetField("Sources").SetValue(job,new[]{Path.Combine(a,"waiting.bin")});jobType.GetField("Options").SetValue(job,new CopyOptions {Target=b});
+var queueObject=typeof(MainWindow).GetField("copyJobs",BindingFlags.Instance|BindingFlags.NonPublic).GetValue(main);queueObject.GetType().GetMethod("Enqueue").Invoke(queueObject,new[]{job});
+main.ShowAllOperations();operations=Application.Current.Windows.Cast<Window>().First(x=>x!=main && x.Title==L.Text("discover.queueTitle"));operations.UpdateLayout();check(FluentUiTests.Children<DataGrid>(operations).Single().Columns[2].ActualWidth>=200,"operation destination remains readable "+mode);var waitingRow=FluentUiTests.Children<DataGrid>(operations).Single().Items.Cast<UnifiedOperationRow>().Single(x=>ReferenceEquals(x.Key,job));check(waitingRow.State==L.Text("discover.waiting")&&waitingRow.Target==b,"waiting copy shares the operations table and retains its destination "+mode);NextStageTests.Draw(operations,Path.Combine(root,"queue-populated-"+mode+".png"));operations.Close();queueObject.GetType().GetMethod("Clear").Invoke(queueObject,null);
 
 }
 File.WriteAllLines(Path.Combine(root,"result.txt"),checks.Concat(new[]{"PASS: "+checks.Count}));return 0;

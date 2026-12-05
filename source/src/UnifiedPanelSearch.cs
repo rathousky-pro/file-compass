@@ -2,6 +2,9 @@ using System;using System.Windows;using System.Windows.Controls;using System.Win
 namespace FileCompass {
  public partial class MainWindow {
   TextBox fluentSearchInput;bool synchronizingFluentSearch;
+  readonly System.Windows.Threading.DispatcherTimer toolbarFilterTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(100)};FilePanel pendingFilterPanel;string pendingFilterText,pendingFilterPath;bool filterTimerReady;
+  void QueueToolbarFilter(string text){toolbarFilterTimer.Stop();if(active==null)return;if(text.Length==0||active.List.Items.Count<2000){active.SetQuickFilter(text);return;}pendingFilterPanel=active;pendingFilterText=text;pendingFilterPath=active.CurrentPath;if(!filterTimerReady){filterTimerReady=true;toolbarFilterTimer.Tick+=delegate{FlushToolbarFilter();};Closed+=delegate{toolbarFilterTimer.Stop();};}toolbarFilterTimer.Start();}
+  void FlushToolbarFilter(){toolbarFilterTimer.Stop();var panel=pendingFilterPanel;pendingFilterPanel=null;if(panel!=null&&panel==active&&panel.CurrentPath==pendingFilterPath)panel.SetQuickFilter(pendingFilterText);}
   void InstallUnifiedSearch(){foreach(var panel in new[]{left,right}){panel.UnifiedQuickSearch=true;panel.QuickFilterChanged=delegate(FilePanel sender){if(sender==active)SyncFluentSearch();};panel.QuickFilterFocusRequested=delegate(FilePanel sender){SetActive(sender);SyncFluentSearch();fluentSearchInput.Focus();fluentSearchInput.SelectAll();};}SyncFluentSearch();}
   void SyncFluentSearch(){if(fluentSearchInput==null||active==null)return;string text=active.QuickFilterText;if(fluentSearchInput.Text==text)return;synchronizingFluentSearch=true;try{fluentSearchInput.Text=text;fluentSearchInput.CaretIndex=text.Length;}finally{synchronizingFluentSearch=false;}}
  }

@@ -3,7 +3,9 @@ using System.IO;
 using System.Xml;
 namespace FileCompass {
     internal static class AppPaths {
-        internal static string ProgramDirectory { get { return AppDomain.CurrentDomain.BaseDirectory; } }
+        internal static string ProgramDirectory { get { var root = AppDomain.CurrentDomain.BaseDirectory;
+            return root.EndsWith(@"\libraries\app\", StringComparison.OrdinalIgnoreCase)
+                ? Path.GetFullPath(Path.Combine(root, @"..\..\")) : root; } }
         internal static string DataPathForTerminal() {
             string root = Path.Combine(DataDirectory, "ssh-terminal");
             Directory.CreateDirectory(root); CloudStore.SecureDirectory(root); return root;

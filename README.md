@@ -2,7 +2,7 @@
 
 **A free, open-source file manager for Windows — local files, networks and cloud storage in one dual-panel workspace.**
 
-[![Release](https://img.shields.io/badge/release-0.9.5%20beta-orange)](https://github.com/rathousky-pro/file-compass-web/releases) [![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue)](#getting-started) [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Release](https://img.shields.io/badge/release-0.9.6%20beta-orange)](https://github.com/rathousky-pro/file-compass-web/releases) [![Platform](https://img.shields.io/badge/platform-Windows%20x64-blue)](#getting-started) [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **[Official website](https://filecompass.rathousky.pro/) · [Download latest beta](https://github.com/rathousky-pro/file-compass-web/releases) · [Report a bug](https://github.com/rathousky-pro/file-compass/issues/new) · [Suggest a feature](https://github.com/rathousky-pro/file-compass/issues/new)**
 
@@ -32,7 +32,7 @@ The gallery images are hosted in the official [website repository](https://githu
 
 1. Download the current public beta from the [official GitHub Releases](https://github.com/rathousky-pro/file-compass-web/releases).
 2. Extract the ZIP, keeping all support directories alongside `File Compass.exe`.
-3. Launch `File Compass.exe` on Windows x64. **.NET Framework 4.8** is required; some previews also need **Microsoft Edge WebView2 Runtime**.
+3. Launch `File Compass.exe` on Windows x64. The standard ZIP offers to install **Microsoft .NET 10 Desktop Runtime x64** if missing. The offline build includes it; some previews also need **Microsoft Edge WebView2 Runtime**.
 
 Check the Releases page for the current build, release notes and checksums. There is no signed installer yet.
 
@@ -50,7 +50,7 @@ Original File Compass code is MIT licensed. See the [license index](LICENSES.md)
 
 ## Run and help
 
-Start **bin/File Compass.exe** with all supporting directories beside it. The Windows x64 application bundles the .NET 10 Desktop Runtime. The separate update helper uses .NET Framework 4.8, and document previews use the system WebView2 runtime.
+Start **bin/File Compass.exe** with all supporting directories beside it. Development and offline builds bundle .NET 10. Standard releases use the system Desktop Runtime for both the application and its updater. Document previews use the system WebView2 runtime.
 
 **F1** opens context-sensitive offline help. Help is external HTML, independent of the EXE and interface translations: open `help/index.html` in a browser, or choose **Open in browser** in the help window. Czech and English versions each contain 44 topics and 28 synthetic-demo screenshot scenes. Replace the complete `help` folder to update it independently. See the [user guide](docs/README.md).
 
@@ -71,12 +71,13 @@ Background tools and transfers share one activity strip: tools stay on the left,
 
 ## Build and verify
 
-Install the .NET 10 SDK on Windows, restore the pinned compiler for the helper components if needed, then build:
+Install the .NET 10 SDK on Windows, then build:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File source/prepare-media.ps1 -CompilerOnly
 powershell -NoProfile -ExecutionPolicy Bypass -File source/build.ps1
 ```
+
+Standard release builds require Windows SDK x64 and Zig 0.13.0 on PATH (or run `python -m pip install --target work/fc-native-tools ziglang==0.13.0`). Run `tools/package-release.ps1 -Build` for the standard ZIP or add `-Offline` for a self-contained build. To test setup, extract the standard ZIP into a separate directory and run `source/build-launcher.ps1 -Directory <directory> -TestSetup`. Launch `Test NET10.exe` there to offer setup even on a machine with .NET 10 installed. The test binary is excluded from distribution.
 
 Runtime dependencies are versioned. A normal build does not download rotating vendor packages. YAML/Linux-filesystem restores use `source/prepare-editor.ps1` and `source/prepare-ext.ps1`. Full media restores verify pinned hashes; retain the verified FFmpeg archive.
 

@@ -12,9 +12,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Restore pinned build compiler
-        shell: powershell
-        run: ./source/prepare-media.ps1 -CompilerOnly
       - name: Validate translations and help
         shell: powershell
         run: python tools/check-release-content.py

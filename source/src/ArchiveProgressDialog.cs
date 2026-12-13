@@ -37,11 +37,27 @@ namespace FileCompass {
   internal void UpdateCurrentFile(string path){if(finished)return;if(!String.Equals((string)presentation.CurrentFile.ToolTip,path,StringComparison.Ordinal))presentation.Current(path,null);}
   internal void UpdatePreparation(ArchivePreparationProgress state){Update(state.Summary,0,false);UpdateCurrentFile(state.Path);compression.Text="";}
   internal void RestoreProgress(){placement.Restore();}
+  internal void UpdateExtraction(ArchiveCompressionProgress state){
+   if(finished)return;
+   Update("",state.Percent/100,true);
+   ratioTrend.Visibility=Visibility.Collapsed;
+   compression.Text="";
+   presentation.Totals.Text=CopyUi.Bytes(state.Processed)+" / "+CopyUi.Bytes(state.Original);
+   presentation.Current(state.CurrentFile,state.FileTotal>0?(double)state.FileDone/state.FileTotal:0);
+  }
   internal void UpdateCompression(ArchiveCompressionProgress state){
+   ratioTrend.Visibility=Visibility.Visible;
    UpdateCompression(state.Summary());
    double processed=state.Complete?state.Original:state.Processed>=0?state.Processed:state.Original*state.Percent/100;
    presentation.Totals.Text=CopyUi.Bytes((long)processed)+" / "+CopyUi.Bytes(state.Original);
    if(state.CurrentFile!=null||state.FileTotal>=0)presentation.Current(state.CurrentFile,state.FileTotal>0?(double?)state.FileDone/state.FileTotal:state.FileTotal==0?(double?)1:null);
+   if(state.Streaming){
+    presentation.Percent.Text="—";
+    presentation.Overall.Preparing=true;
+    presentation.Totals.Text=CopyUi.Bytes(state.Processed)+" → "+CopyUi.Bytes(state.Packed);
+    ratioTrend.Visibility=Visibility.Collapsed;
+    return;
+   }
    if(processed>0)ratioTrend.Add(100.0*state.Packed/processed,state.Complete?1:state.Percent/100);
   }
   internal void UpdateCompression(string text){if(finished)return;compression.Text=text;}

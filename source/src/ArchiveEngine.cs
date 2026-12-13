@@ -39,7 +39,7 @@ namespace FileCompass
             if (Directory.Exists(Path)) PathSafety.DeleteTree(Path);
         }
     }
-    public static class ArchiveEngine
+    public static partial class ArchiveEngine
     {
         static readonly ConcurrentDictionary<string, object> Locks = new ConcurrentDictionary<string, object>(StringComparer.OrdinalIgnoreCase);
         public static string SevenZipPath { get { return UpdateRegistry.Resolve("7zip\\7z.exe"); } }
@@ -100,7 +100,7 @@ namespace FileCompass
             if (arguments.Any(x => x.StartsWith("-p", StringComparison.OrdinalIgnoreCase) || x.StartsWith("-hp", StringComparison.OrdinalIgnoreCase))) throw new IOException(L.Text("archive.commandLinePasswordRejected"));
             var limits = ArchiveSettings.Load();
             if (!File.Exists(executable)) throw new IOException(L.Text("archive.archiverMissingPrefix") + executable);
-            var info = new ProcessStartInfo(ArchiveSelfExtract.ExecutablePath(executable), String.Join(" ", arguments.Select(Quote))) { WorkingDirectory = directory ?? AppDomain.CurrentDomain.BaseDirectory,
+            var info = new ProcessStartInfo(ArchiveSelfExtract.ExecutablePath(executable), String.Join(" ", arguments.Select(Quote))) { WorkingDirectory = directory ?? AppPaths.ProgramDirectory,
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true,
                 StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
             using (bundledSevenZip ? PluginIntegrity.Acquire(@"7zip\7z.exe", @"7zip\7z.dll") : ArchivePluginInstaller.AcquireManagedExecutable(executable))
@@ -406,11 +406,19 @@ namespace FileCompass
                 if (streamFormat && (sourceFiles.Length != 1 || !File.Exists(sourceFiles[0]))) throw new IOException(L.Text("archive.singleStreamRequired"));
                 if (!String.IsNullOrEmpty(pack.Password) && extension != ".zip" && extension != ".7z") throw new IOException(L.Text("archive.passwordRequiresZipOr7z"));
                 string directRoot = sourceFiles.Length > 0 ? System.IO.Path.GetDirectoryName(sourceFiles[0]) : null;
+                if (extension == ".zip" && String.IsNullOrEmpty(pack.Password) && pack.Paths && pack.Recursive &&
+                    !pack.ExcludeBase && (sourceFiles.Any(Directory.Exists) || pack.Inputs?.Decide != null) &&
+                    sourceFiles.All(path => !WindowsShell.SamePath(path,target) && !WindowsShell.IsWithin(target,path) &&
+                        !WindowsShell.SamePath(path,System.IO.Path.GetPathRoot(path))))
+                {
+                    StreamZip(target, sourceFiles, pack, token, progress);
+                    return;
+                }
                 if (TryCreateDirectArchive(target, sourceFiles, directRoot, extension, settings, pack, token, progress)) return;
                 bool direct = !legacy && !iso && sourceFiles.Length > 0 && sourceFiles.Length <= 128 && sourceFiles.All(x => File.Exists(x) && String.Equals(System.IO.Path.GetDirectoryName(x), directRoot, StringComparison.OrdinalIgnoreCase) && !String.Equals(x, System.IO.Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase));
                 var preparation = new ArchivePreparationReporter(progress);
                 var inputLocks = new List<FileStream>(); string workingInput = direct ? directRoot : input.Path;
-                string previous = File.Exists(target) ? Hash(target) : null;
+                using var previous = ProtectArchiveTarget(target);
                 string stage = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(target), ".FileCompass-" + Guid.NewGuid().ToString("N") + extension);
                 if (extension == ".rar" && !String.IsNullOrEmpty(pack.Password)) throw new IOException(L.Text("archive.passwordRequiresZipOr7z"));
                 var budget = new ArchiveBudget(ArchiveSettings.Load());
@@ -482,14 +490,22 @@ namespace FileCompass
             return separator > 0 ? text.Substring(separator).Trim().Replace('\\', '/') : null;
         }
 
-        static void PublishArchive(string stage, string target, string previous, DateTime? newestFile,
+        // On Windows a read-only share denies writes, deletion and renames until publication.
+        // Opening the old archive costs no data reads, regardless of its size.
+        static FileStream ProtectArchiveTarget(string target)
+        {
+            try { return new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read); }
+            catch (FileNotFoundException) { return null; }
+        }
+
+        static void PublishArchive(string stage, string target, FileStream previous, DateTime? newestFile,
             long originalBytes, CancellationToken token, Action<string> progress)
         {
             token.ThrowIfCancellationRequested();
             if (newestFile.HasValue) File.SetLastWriteTimeUtc(stage, newestFile.Value);
             if (previous != null)
             {
-                if (!File.Exists(target) || Hash(target) != previous) throw new IOException(L.Text("archive.destinationChanged"));
+                previous.Dispose(); // File.Replace requires delete access.
                 File.Replace(stage, target, null);
             }
             else File.Move(stage, target);
@@ -516,7 +532,7 @@ namespace FileCompass
 
             var budget = new ArchiveBudget(ArchiveSettings.Load());
             var expected = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
-            var pending = new Stack<string>(sources);
+            var pending = new Stack<FileSystemInfo>(sources.Select(path => (FileSystemInfo)new FileInfo(path)));
             long bytes = 0;
             int files = 0;
             DateTime? newest = null;
@@ -526,9 +542,10 @@ namespace FileCompass
             {
                 token.ThrowIfCancellationRequested();
                 budget.Item();
-                string path = pending.Pop();
+                var info = pending.Pop();
+                string path = info.FullName;
                 string member = SafeMember(path.Substring(root.TrimEnd('\\').Length + 1));
-                var attributes = File.GetAttributes(path);
+                var attributes = info.Attributes;
                 if ((attributes & FileAttributes.ReparsePoint) != 0)
                     throw new IOException(L.Text("archive.addLinkRejectedPrefix") + path);
                 bool folder = (attributes & FileAttributes.Directory) != 0;
@@ -536,11 +553,11 @@ namespace FileCompass
                 if (folder)
                 {
                     expected.Add(member, -1);
-                    foreach (string child in Directory.EnumerateFileSystemEntries(path)) pending.Push(child);
+                    foreach (var child in new DirectoryInfo(path).EnumerateFileSystemInfos()) { token.ThrowIfCancellationRequested(); pending.Push(child); }
                 }
                 else
                 {
-                    var file = new FileInfo(path);
+                    var file = (FileInfo)info;
                     expected.Add(member, file.Length);
                     files++;
                     bytes = checked(bytes + file.Length);
@@ -548,7 +565,7 @@ namespace FileCompass
                 }
             }
 
-            string previous = File.Exists(target) ? Hash(target) : null;
+            using var previous = ProtectArchiveTarget(target);
             string stage = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(target), ".FileCompass-" + Guid.NewGuid().ToString("N") + extension);
             using (var list = new ArchiveTemp())
             {

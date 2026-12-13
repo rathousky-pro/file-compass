@@ -1,4 +1,4 @@
-param([string]$Root='E:\Programování\Commander\work')
+param([string]$Root=(Join-Path $PSScriptRoot '..\work'))
 $ErrorActionPreference='Stop'
 $fcRoot=Join-Path $Root 'fc-performance'
 $moRoot=Join-Path $Root 'magnum-performance'

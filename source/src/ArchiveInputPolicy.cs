@@ -11,7 +11,7 @@ namespace FileCompass {
     internal sealed class ArchiveInputPolicy {
         internal Func<ArchiveInputFailure,ArchiveInputChoice> Decide;
         internal readonly HashSet<string> Skipped=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        static bool Retry(string path,ArchivePackOptions options,CancellationToken token,Exception failure){
+        internal static bool Retry(string path,ArchivePackOptions options,CancellationToken token,Exception failure){
             var policy=options.Inputs;if(policy==null||policy.Decide==null)throw failure;
             var choice=policy.Decide(new ArchiveInputFailure{Path=path,Error=failure});token.ThrowIfCancellationRequested();
             if(choice==ArchiveInputChoice.Retry)return true;

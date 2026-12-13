@@ -1,7 +1,7 @@
 param(
-    [string]$Application = 'E:\Programování\Commander\work\fc-performance-build\File Compass.exe',
-    [string]$MagnumResults = 'E:\Programování\Commander\work\magnum-performance',
-    [string]$OutputDirectory = 'E:\Programování\Commander\work\fc-performance'
+    [string]$Application = (Join-Path $PSScriptRoot '..\work\fc-performance-build\File Compass.exe'),
+    [string]$MagnumResults = (Join-Path $PSScriptRoot '..\work\magnum-performance'),
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\work\fc-performance')
 )
 $ErrorActionPreference = 'Stop'
 $fixture = [IO.File]::ReadAllText((Join-Path $MagnumResults 'fixture-path.txt')).Trim()

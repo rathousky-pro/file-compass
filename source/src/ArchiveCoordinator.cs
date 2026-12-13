@@ -46,10 +46,18 @@ namespace FileCompass
                         dialog.UpdatePreparation(preparation); return;
                     }
                     ArchiveCompressionProgress compression;
+                    if (text.StartsWith("@extract|", StringComparison.Ordinal) && ArchiveCompressionProgress.TryParse(text.Substring(9), out compression)) {
+                        fraction = compression.Percent / 100;
+                        known = true;
+                        activity.TransferRoute = compression.CurrentFile;
+                        activity.Update(title + " \u00b7 " + compression.CurrentFile, fraction, compression.FileTotal > 0 ? (double)compression.FileDone / compression.FileTotal : 0, false);
+                        dialog.UpdateExtraction(compression);
+                        return;
+                    }
                     if (ArchiveCompressionProgress.TryParse(text, out compression)) {
-                        fraction = compression.Percent / 100; known = true;
+                        fraction = compression.Percent / 100; known = !compression.Streaming;
                         activity.TransferRoute = compression.CurrentFile ?? compression.Summary();
-                        activity.Update(title + " · " + compression.Summary(), fraction, fraction, false);
+                        activity.Update(title + " · " + compression.Summary(), fraction, fraction, !known);
                         dialog.Update(L.Text("archive.compressingStatus"), fraction, true); dialog.UpdateCompression(compression); dialog.UpdateCurrentFile(compression.CurrentFile); return;
                     }
                     var percent = System.Text.RegularExpressions.Regex.Match(text, @"(\d+)\s*%");

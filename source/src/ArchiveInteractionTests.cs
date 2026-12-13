@@ -39,6 +39,22 @@ namespace FileCompass {
                 using(var held=new FileStream(locked,FileMode.Open,FileAccess.ReadWrite,FileShare.None)){
                     string target=Path.Combine(root,"skip-folder.zip");ArchiveEngine.Create(target,new[]{folder},settings,CancellationToken.None,null,new ArchivePackOptions{Inputs=policy});
                     var document=ArchiveEngine.Open(target);check(prompted==1&&policy.Skipped.SetEquals(new[]{locked})&&document.Items.Any(x=>x.Path.EndsWith("good.txt"))&&!document.Items.Any(x=>x.Path.EndsWith("locked.txt"))&&document.Items.Any(x=>x.Directory&&x.Path.EndsWith("empty")),"skipping a locked folder member preserves readable files and empty directories and records the omission");
+                    var order=new List<string>();
+                    string streamed=Path.Combine(root,"streamed.zip");
+                    ArchiveEngine.Create(streamed,new[]{good,locked},settings,CancellationToken.None,
+                        text=>{if(ArchiveCompressionProgress.TryParse(text,out var state)&&state.Streaming)order.Add(state.CurrentFile);},
+                        new ArchivePackOptions{Inputs=new ArchiveInputPolicy{Decide=failure=>{order.Add("prompt");return ArchiveInputChoice.Skip;}}});
+                    check(order.First()=="good.txt"&&order.Last()=="prompt","ZIP begins the first entry before asking about a later locked file");
+                    ArchiveEngine.Test(ArchiveEngine.Open(streamed),CancellationToken.None);
+                    bool protectedTarget=false;
+                    var replace=Path.Combine(root,"replace-stream.zip");
+                    File.WriteAllText(replace,"previous archive");
+                    ArchiveEngine.Create(replace,new[]{good},settings,CancellationToken.None,text=>{
+                        if(!ArchiveCompressionProgress.TryParse(text,out var state)||!state.Streaming)return;
+                        try { using(var unexpected=File.OpenWrite(replace)){} }
+                        catch(IOException){protectedTarget=true;}
+                    },new ArchivePackOptions{Inputs=policy});
+                    check(protectedTarget&&ArchiveEngine.Open(replace).Items.Single().Path=="good.txt","overwrite protects the old target while writing and releases it for replacement");
                     var directPolicy=new ArchiveInputPolicy{Decide=failure=>ArchiveInputChoice.Skip};string direct=Path.Combine(root,"skip-direct.zip");ArchiveEngine.Create(direct,new[]{good,locked},settings,CancellationToken.None,null,new ArchivePackOptions{Inputs=directPolicy});check(ArchiveEngine.Open(direct).Items.Count(x=>!x.Directory)==1,"direct-file compression excludes only the skipped member");
                     string stopped=Path.Combine(root,"stopped.zip");File.WriteAllText(stopped,"original destination");bool cancelled=false;
                     try{ArchiveEngine.Create(stopped,new[]{folder},settings,CancellationToken.None,null,new ArchivePackOptions{Inputs=new ArchiveInputPolicy{Decide=failure=>ArchiveInputChoice.Stop}});}catch(OperationCanceledException){cancelled=true;}

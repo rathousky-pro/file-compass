@@ -5,7 +5,7 @@ import html
 import math
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'source/assets/file-voyager'
+OUT = ROOT / 'source/assets/filecompass'
 OUT.mkdir(parents=True, exist_ok=True)
 SCALE = 4
 
@@ -54,20 +54,20 @@ def compass(v,x,y,r,dark=False):
     v.circle(x,y,5,'#FFFFFF' if not dark else '#F4CE70')
 
 icons = []
-v=Vector(); folder(v); compass(v,183,170,53); icons.append(('FileVoyager-Compass','Compass',v))
+v=Vector(); folder(v); compass(v,183,170,53); icons.append(('FileCompass-Compass','Compass',v))
 v=Vector(); v.rect((15,25,241,231),'#155D92',27); v.rect((25,35,231,221),'#197DB6',20)
 v.rect((36,57,120,203),'#F5FCFF',11); v.rect((132,57,216,203),'#FFCF54',11)
 v.rect((36,57,120,84),'#C4ECFB',10); v.rect((132,57,216,84),'#FFE69A',10)
 for y in (103,128,153,178):
     v.rect((48,y,61,y+10),'#27A6CF',3); v.rect((69,y+2,106,y+8),'#8BC6DD',2)
     v.rect((144,y,157,y+10),'#B77B12',3); v.rect((165,y+2,202,y+8),'#D6A039',2)
-icons.append(('FileVoyager-Panels','Dual panels',v))
+icons.append(('FileCompass-Panels','Dual panels',v))
 v=Vector(); folder(v); v.circle(183,170,56,'#FFFFFF'); v.circle(183,170,49,'#048E88')
 v.line([(157,186),(174,169),(192,180),(211,151)],'#FFFFFF',7)
 for x,y in ((157,186),(174,169),(192,180),(211,151)): v.circle(x,y,6,'#D2FFF3')
-v.polygon([(211,145),(214,162),(199,152)],'#D2FFF3'); icons.append(('FileVoyager-Route','Route',v))
+v.polygon([(211,145),(214,162),(199,152)],'#D2FFF3'); icons.append(('FileCompass-Route','Route',v))
 v=Vector(); v.rect((15,15,241,241),'#142F48',48); v.rect((23,23,233,233),'#1C405B',41)
-compass(v,128,128,91,True); icons.append(('FileVoyager-Night','Night compass',v))
+compass(v,128,128,91,True); icons.append(('FileCompass-Night','Night compass',v))
 
 def floppy(dark=False, label=True):
     v = Vector()
@@ -93,7 +93,7 @@ for i in range(65):
 v.line(points,'#EB860B',12)
 v.circle(68,195,13,'#F59A17'); v.circle(68,192,9,'#FFB52A')
 v.circle(187,131,13,'#F59A17'); v.circle(187,128,9,'#FFB52A')
-icons.append(('FileVoyager-FloppyRoute','Disketa – Trasa',v))
+icons.append(('FileCompass-FloppyRoute','Disketa – Trasa',v))
 
 v=floppy(True,False)
 points=[]
@@ -105,7 +105,7 @@ v.line(points,'#05BBCD',10)
 v.polygon([(91,169),(168,118),(143,197),(126,174)],'#FAFDFF')
 v.polygon([(126,174),(168,118),(136,167)],'#C2E3F8')
 v.circle(207,142,13,'#047C9F'); v.circle(207,139,11,'#25D9D2')
-icons.append(('FileVoyager-FloppyOrbit','Disketa – Orbita',v))
+icons.append(('FileCompass-FloppyOrbit','Disketa – Orbita',v))
 
 v=floppy()
 v.line([(67,155),(92,155)],'#A0E3E9',7)
@@ -113,7 +113,7 @@ v.line([(60,177),(87,177)],'#6BD0D9',7)
 v.line([(70,198),(92,198)],'#A0E3E9',7)
 v.polygon([(104,157),(148,157),(148,134),(193,176),(148,216),(148,194),(104,194)],'#009AA5')
 v.polygon([(106,155),(150,155),(150,132),(195,174),(150,214),(150,192),(106,192)],'#12BEC3')
-icons.append(('FileVoyager-FloppyClassic','Disketa – Klasik',v))
+icons.append(('FileCompass-FloppyClassic','Disketa – Klasik',v))
 
 sizes=[(n,n) for n in (16,20,24,32,40,48,64,96,128,256)]
 for name,label,v in icons:
@@ -136,5 +136,5 @@ for i,(name,label,v) in enumerate(icons):
     for size in (16,24,32,48):
         image=v.image.resize((size,size),Image.Resampling.LANCZOS); preview.paste(image,(cursor,294+offset+(48-size)//2),image); cursor+=size+15
     d.text((x+127,370+offset),'16 / 24 / 32 / 48 px',font=small,fill='#5B6B7B',anchor='mm')
-preview.save(OUT/'FileVoyager-Preview.png')
+preview.save(OUT/'FileCompass-Preview.png')
 print('Created seven SVG, PNG and multi-resolution ICO variants.')

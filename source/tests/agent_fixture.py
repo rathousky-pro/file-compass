@@ -28,7 +28,7 @@ try:
         if length>65536: raise ValueError('oversized fixture request')
         request=read(length);m=paramiko.Message(request[1:]);response=paramiko.Message()
         if request[0]==11:
-            response.add_byte(bytes([12]));response.add_int(1);response.add_string(key.asbytes());response.add_string('CommanderCZ fixture only')
+            response.add_byte(bytes([12]));response.add_int(1);response.add_string(key.asbytes());response.add_string('FileCompass fixture only')
         elif request[0]==13:
             m.get_string();data=m.get_string();flags=m.get_int()
             algorithm='rsa-sha2-512' if flags&4 else 'rsa-sha2-256' if flags&2 else 'ssh-rsa'

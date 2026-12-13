@@ -136,7 +136,7 @@ namespace FileCompass
             split.Children.Add(left); Grid.SetColumn(right, 2); split.Children.Add(right);
             var splitter = panelSplitter = new GridSplitter { Width = 6, Background = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Stretch }; Grid.SetColumn(splitter, 1); split.Children.Add(splitter);
             InstallFluentWorkspace(root,split);
-            string home = initialDirectory ?? Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ".."));
+            string home = initialDirectory ?? Path.GetFullPath(Path.Combine(AppPaths.ProgramDirectory, ".."));
             preferences = preferences ?? ProgramSettings.Load();
             if (initialDirectory == null)
             {

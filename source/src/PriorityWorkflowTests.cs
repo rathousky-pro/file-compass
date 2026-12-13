@@ -435,7 +435,7 @@ namespace FileCompass
                 left.SetDisplay("Details"); left.Navigate(folder, false); NavigationTests.Wait(left.NavigationTask);
                 bool invalid = false; try { EverythingSearch.Validate("x\n--test"); } catch (ArgumentException) { invalid = true; } Check(invalid, "Everything rejects malformed multiline queries", checks);
                 var watch = Stopwatch.StartNew();
-                try { var search = EverythingSearch.Search("__FileVoyager_nonexistent_test_" + Guid.NewGuid().ToString("N"), CancellationToken.None); NavigationTests.Wait(search); Check(search.Result.Length == 0, "Everything real IPC returns an empty result for a unique absent name", checks); }
+                try { var search = EverythingSearch.Search("__FileCompass_nonexistent_test_" + Guid.NewGuid().ToString("N"), CancellationToken.None); NavigationTests.Wait(search); Check(search.Result.Length == 0, "Everything real IPC returns an empty result for a unique absent name", checks); }
                 catch (IOException ex) { Check(ex.Message.Contains(L.Text("everything.notRunning")) || ex.Message.Contains(L.Text("everything.timeout")), "missing or unavailable Everything reports a bounded error and native search remains available", checks); }
                 Check(watch.Elapsed < TimeSpan.FromSeconds(20), "Everything helper cannot hang the UI indefinitely", checks);
                 NetworkTests.Render(main, Path.Combine(root, "priority-workflows.png")); main.Close(); main = null;

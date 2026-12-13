@@ -5,11 +5,13 @@
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <SelfContained>true</SelfContained>
+    <SelfContained Condition="'$(ThinPackage)' != 'True'">true</SelfContained>
+    <SelfContained Condition="'$(ThinPackage)' == 'True'">false</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <EnableCompressionInSingleFile Condition="'$(ThinPackage)' != 'True'">true</EnableCompressionInSingleFile>
     <DefineConstants>$(DefineConstants);MODERN_DOTNET</DefineConstants>
+    <DefineConstants Condition="'$(Configuration)' == 'Release' and '$(ThinPackage)' != 'True'">$(DefineConstants);OFFLINE_PACKAGE</DefineConstants>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <EnableDefaultPageItems>false</EnableDefaultPageItems>
     <PlatformTarget>x64</PlatformTarget>
@@ -17,7 +19,7 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <StartupObject>FileCompass.Program</StartupObject>
     <ApplicationManifest>FileCompass.manifest</ApplicationManifest>
-    <ApplicationIcon>assets\file-voyager\FileVoyager-FloppyOrbit.ico</ApplicationIcon>
+    <ApplicationIcon>assets\filecompass\FileCompass-FloppyOrbit.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
     <DefineConstants>$(DefineConstants);APP_TESTS</DefineConstants>
@@ -83,11 +85,11 @@
     <Content Update="@(Content)" ExcludeFromSingleFile="true" />
     <None Update="@(None)" ExcludeFromSingleFile="true" />
   </ItemGroup>
-  <Target Name="GenerateBuildInfo" BeforeTargets="BeforeCompile;CoreCompile">
+  <Target Name="GenerateBuildInfo" BeforeTargets="BeforeCompile;CoreCompile" Condition="'$(FileCompassReuseBuildInfo)' != 'true'">
     <Exec EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\gen-build-info.ps1&quot;" />
   </Target>
   <Target Name="BuildUpdateWorker" BeforeTargets="PrepareResources">
-    <Exec EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\build-updater.ps1&quot;" />
+    <Exec EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\build-updater.ps1&quot; -ThinPackage &quot;$(ThinPackage)X&quot;" />
   </Target>
   <Target Name="GeneratePluginHashes" BeforeTargets="BeforeCompile;CoreCompile">
     <Exec EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" Command="&quot;$(SystemRoot)\System32\WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\gen-plugin-hashes.ps1&quot;" />
@@ -100,9 +102,9 @@
       <CoreRuntime Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.NETCore.App'" />
       <DesktopRuntime Include="@(ResolvedRuntimePack)" Condition="'%(ResolvedRuntimePack.FrameworkName)' == 'Microsoft.WindowsDesktop.App'" />
     </ItemGroup>
-    <Copy SourceFiles="@(CoreRuntime->'%(PackageDirectory)\LICENSE.TXT')" DestinationFiles="$(PublishDir)runtime-notices\LICENSE.txt" />
-    <Copy SourceFiles="@(CoreRuntime->'%(PackageDirectory)\THIRD-PARTY-NOTICES.TXT')" DestinationFiles="$(PublishDir)runtime-notices\THIRD-PARTY-NOTICES.txt" />
-    <Copy SourceFiles="@(DesktopRuntime->'%(PackageDirectory)\LICENSE')" DestinationFiles="$(PublishDir)runtime-notices\WindowsDesktop-LICENSE.txt" />
+    <Copy Condition="'$(ThinPackage)' != 'True'" SourceFiles="@(CoreRuntime->'%(PackageDirectory)\LICENSE.TXT')" DestinationFiles="$(PublishDir)runtime-notices\LICENSE.txt" />
+    <Copy Condition="'$(ThinPackage)' != 'True'" SourceFiles="@(CoreRuntime->'%(PackageDirectory)\THIRD-PARTY-NOTICES.TXT')" DestinationFiles="$(PublishDir)runtime-notices\THIRD-PARTY-NOTICES.txt" />
+    <Copy Condition="'$(ThinPackage)' != 'True'" SourceFiles="@(DesktopRuntime->'%(PackageDirectory)\LICENSE')" DestinationFiles="$(PublishDir)runtime-notices\WindowsDesktop-LICENSE.txt" />
     <Copy SourceFiles="$(PkgSystem_Management)\THIRD-PARTY-NOTICES.TXT" DestinationFiles="$(PublishDir)runtime-notices\System.Management-THIRD-PARTY-NOTICES.txt" />
   </Target>
 </Project>

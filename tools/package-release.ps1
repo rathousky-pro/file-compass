@@ -3,6 +3,7 @@ param(
     [string]$OutputDirectory = '',
     [string]$ReleaseDirectory = '',
     [switch]$Build,
+    [switch]$Offline,
     [switch]$Publish
 )
 $ErrorActionPreference = 'Stop'
@@ -21,7 +22,7 @@ $OutputDirectory = [IO.Path]::GetFullPath($OutputDirectory)
 if ($Build) {
     if ($InputDirectory) { throw 'Use either -Build or -InputDirectory.' }
     $InputDirectory = Join-Path $OutputDirectory 'package'
-    & (Join-Path $projectRoot 'source\build.ps1') -Release -OutputDirectory $InputDirectory
+    & (Join-Path $projectRoot 'source\build.ps1') -Release -Offline:$Offline -OutputDirectory $InputDirectory
 }
 if (!$InputDirectory) { throw 'Use -Build or specify a clean Release directory with -InputDirectory.' }
 $InputDirectory = [IO.Path]::GetFullPath($InputDirectory)
@@ -66,13 +67,14 @@ foreach ($file in Get-ChildItem -LiteralPath $InputDirectory -Recurse -File | So
 $manifest = [ordered]@{ Format=1; Version=$releaseVersion; Channel=[string]$channel; Build=$buildId; Files=$files }
 [IO.File]::WriteAllText((Join-Path $InputDirectory $manifestName),($manifest|ConvertTo-Json -Depth 8),(New-Object Text.UTF8Encoding($false)))
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
-$zip = Join-Path $OutputDirectory 'FileCompass-win-x64.zip'
+$asset = if (Test-Path -LiteralPath (Join-Path $InputDirectory 'libraries\app\File Compass.exe')) { 'FileCompass-win-x64.zip' } else { 'FileCompass-offline-win-x64.zip' }
+$zip = Join-Path $OutputDirectory $asset
 if(Test-Path -LiteralPath $zip){throw 'Release ZIP already exists. Use a new output directory.'}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($InputDirectory,$zip,[IO.Compression.CompressionLevel]::Optimal,$false)
 $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-[IO.File]::WriteAllText(($zip+'.sha256'),($digest+'  FileCompass-win-x64.zip'+[Environment]::NewLine),(New-Object Text.UTF8Encoding($false)))
-$url = 'https://github.com/rathousky-pro/file-compass-web/releases/download/'+$tag+'/FileCompass-win-x64.zip'
+[IO.File]::WriteAllText(($zip+'.sha256'),($digest+'  '+$asset+[Environment]::NewLine),(New-Object Text.UTF8Encoding($false)))
+$url = 'https://github.com/rathousky-pro/file-compass-web/releases/download/'+$tag+'/'+$asset
 $signatureNote=if($signed){'The executable has a valid Authenticode signature.'}else{'The executable is not digitally signed yet.'}
 $notes = "File Compass $information`n`nWindows x64 portable beta. Original File Compass code is licensed under MIT, copyright (c) 2026 Jan Rathousky. Third-party components retain their own licenses; see help/licenses/README.md in the package.`n`n$signatureNote Includes application files and the verified update manifest.`nSHA-256: $digest`n"
 $notesPath = Join-Path $OutputDirectory 'release-notes.md'; [IO.File]::WriteAllText($notesPath,$notes,(New-Object Text.UTF8Encoding($false)))

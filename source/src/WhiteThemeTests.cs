@@ -55,6 +55,16 @@ namespace FileCompass {
     FluentUiTests.Children<RadioButton>(pack).Single(x=>Convert.ToString(x.Content)=="TAR").IsChecked=true;
     check(!FluentUiTests.Children<ComboBox>(pack).Single(x=>x.Items.Count==10&&x.Items[0] is int).IsEnabled,"TAR segment disables unsupported compression levels");
     FluentUiTests.Children<RadioButton>(pack).Single(x=>Convert.ToString(x.Content)=="ZIP").IsChecked=true;Pump(pack);NextStageTests.Draw(pack,Path.Combine(root,"04-compression.png"));
+    foreach(var choiceMode in new[]{"Light","Dark","White"}){
+     AppearanceTheme.Apply(choiceMode);Pump(pack);
+     var selected=FluentUiTests.Children<RadioButton>(pack).Single(r=>Convert.ToString(r.Content)=="ZIP");
+     var groupFrame=(Border)((WrapPanel)selected.Parent).Parent;
+     check(groupFrame.BorderThickness==new Thickness(0) && groupFrame.BorderBrush==null,choiceMode+" format choices have no outer border");
+     var segment=(Border)selected.Template.FindName("Segment",selected);
+     var caption=(ContentPresenter)selected.Template.FindName("Caption",selected);
+     check(ColorOf(segment.Background)==FluentColors.ActionAccent.Color && ColorOf(System.Windows.Documents.TextElement.GetForeground(caption))==Colors.White,choiceMode+" selected format has accent fill and white text");
+     NextStageTests.Draw(pack,Path.Combine(root,"compression-"+choiceMode+".png"));
+    }
     var analyzer=new DiskAnalyzerWindow(main,files,null,true);windows.Add(analyzer);Open(analyzer);NavigationTests.Wait(analyzer.ScanTask);Pump(analyzer);check(analyzer.Result.Root.Files==8,"disk analyzer keeps its scan results in white mode");NextStageTests.Draw(analyzer,Path.Combine(root,"05-disk-analyzer.png"));analyzer.Close();windows.Remove(analyzer);
     pack.Close();windows.Remove(pack);copy.Close();windows.Remove(copy);
     var converter=new MediaConverterWindow(main,new[]{photo},files,true,delegate{},delegate{});windows.Add(converter);Open(converter);NavigationTests.Wait(converter.AnalysisTask);converter.ImageFormat.SelectedItem="JPEG";Pump(converter);

@@ -1,6 +1,6 @@
 param(
     [string]$ApplicationDirectory = 'E:\Programování\MagnumOpus',
-    [string]$OutputDirectory = 'E:\Programování\Commander\work\magnum-performance',
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\work\magnum-performance'),
     [int]$Runs = 5
 )
 $ErrorActionPreference = 'Stop'

@@ -15,7 +15,7 @@ namespace FileCompass
         {
             path = Path.GetFullPath(path);
             if (!Path.GetExtension(path).Equals(".lnk", StringComparison.OrdinalIgnoreCase)) throw new IOException(L.Text("icons.shortcutExtension"));
-            string executable = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "File Compass.exe");
+            string executable = Path.Combine(AppPaths.ProgramDirectory, "File Compass.exe");
             string library = Path.Combine(AppPaths.Resource("icons"), "FileCompass.Icons.dll");
             if (!File.Exists(executable) || !File.Exists(library)) throw new IOException(L.Text("icons.invalidLibrary"));
             string temporary = Path.Combine(Path.GetDirectoryName(path), ".voyager-" + Guid.NewGuid().ToString("N") + ".lnk");
@@ -25,7 +25,7 @@ namespace FileCompass
                 shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell", true));
                 shortcut = shell.GetType().InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { temporary });
                 Set(shortcut, "TargetPath", executable);
-                Set(shortcut, "WorkingDirectory", AppDomain.CurrentDomain.BaseDirectory);
+                Set(shortcut, "WorkingDirectory", AppPaths.ProgramDirectory);
                 Set(shortcut, "Description", ApplicationBrand.Name);
                 Set(shortcut, "IconLocation", IconLocation(icon));
                 shortcut.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, shortcut, null);

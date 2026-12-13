@@ -49,7 +49,7 @@ internal static class BuildIconLibraries
             {
                 Resource(writer, 0, 0, new byte[0]); ushort iconId = 1, groupId = 1;
                 foreach (string name in new[] { "Compass", "Panels", "Route", "Night", "FloppyRoute", "FloppyOrbit", "FloppyClassic" })
-                    using (var input = new BinaryReader(File.OpenRead(Path.Combine(appIcons, "FileVoyager-" + name + ".ico"))))
+                    using (var input = new BinaryReader(File.OpenRead(Path.Combine(appIcons, "FileCompass-" + name + ".ico"))))
                     using (var data = new MemoryStream())
                     using (var group = new BinaryWriter(data))
                     {

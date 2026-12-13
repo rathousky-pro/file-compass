@@ -13,7 +13,12 @@ using FileCompass.Updating;
 namespace FileCompass {
  public sealed class PendingApplicationUpdate {public string Folder;public VendorUpdate Package;}
  internal static class ApplicationUpdates {
-  internal const string Repository="rathousky-pro/file-compass-web",AssetName="FileCompass-win-x64.zip";
+  internal const string Repository="rathousky-pro/file-compass-web";
+#if OFFLINE_PACKAGE
+  internal const string AssetName="FileCompass-offline-win-x64.zip";
+#else
+  internal const string AssetName="FileCompass-win-x64.zip";
+#endif
   internal const string Home="https://github.com/"+Repository+"/releases";
   internal const string Api="https://api.github.com/repos/"+Repository+"/releases?per_page=100";
   static string PendingPath {get{return Path.Combine(AppPaths.ConfigDirectory,"application-update.xml");}}
@@ -61,7 +66,7 @@ namespace FileCompass {
    // Discover denied writes before closing the running application.
    foreach(string parent in manifest.Files.Select(x=>Path.GetDirectoryName(UpdateContract.SafePath(target,x.Relative))).Distinct(StringComparer.OrdinalIgnoreCase)){string existing=parent;while(!Directory.Exists(existing))existing=Path.GetDirectoryName(existing);string probe=Path.Combine(existing,".file-compass-update-"+Guid.NewGuid().ToString("N"));using(var output=new FileStream(probe,FileMode.CreateNew,FileAccess.Write,FileShare.None)){}File.Delete(probe);}
    string worker=Path.Combine(job,"FileCompass.Updater.exe");using(var resource=typeof(ApplicationUpdates).Assembly.GetManifestResourceStream("FileCompass.UpdateWorker.exe"))using(var output=new FileStream(worker,FileMode.Create,FileAccess.Write,FileShare.None)){if(resource==null)throw new IOException("Missing update worker.");resource.CopyTo(output);}
-   using(var current=Process.GetCurrentProcess())UpdateContract.Write(Path.Combine(job,"request.json"),new InstallRequest{ParentId=current.Id,ParentStarted=current.StartTime.ToUniversalTime().Ticks,Target=target,Package=package,OriginalHash=UpdateContract.Hash(current.MainModule.FileName),ManifestHash=UpdateContract.Hash(Path.Combine(package,UpdateContract.ManifestName)),Release=manifest});
+   using(var current=Process.GetCurrentProcess())UpdateContract.Write(Path.Combine(job,"request.json"),new InstallRequest{ParentId=current.Id,ParentStarted=current.StartTime.ToUniversalTime().Ticks,Target=target,Package=package,OriginalHash=UpdateContract.Hash(Path.Combine(target,UpdateContract.Executable)),ManifestHash=UpdateContract.Hash(Path.Combine(package,UpdateContract.ManifestName)),Release=manifest});
    File.WriteAllText(Path.Combine(job,"request.sha256"),UpdateContract.Hash(Path.Combine(job,"request.json")));
    File.WriteAllText(Path.Combine(job,"restore.ps1"),"$ErrorActionPreference = 'Stop'\r\n& (Join-Path $PSScriptRoot 'FileCompass.Updater.exe') --rollback (Join-Path $PSScriptRoot 'request.json') (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'request.sha256') -Raw).Trim()\r\n");
    foreach(string signal in new[]{"start.signal","cancel.signal"})if(File.Exists(Path.Combine(job,signal)))File.Delete(Path.Combine(job,signal));return job;

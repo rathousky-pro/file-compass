@@ -49,7 +49,7 @@ Každý příkaz používá vlastní testovací profil. Živý test navíc načt
 
 Kontrola používá `https://api.github.com/repos/rathousky-pro/file-compass-web/releases?per_page=100`. Zdrojový repozitář aplikace je veřejný. Vydání a distribuční balíčky jsou v repozitáři webu. Záznam bez vhodného vydání není označen jako aktuální verze.
 
-Tag má tvar `v0.9.5-beta-build.20261104.66`, stabilní verze například `v1.0.0-build.20261105.01`. Soubor se vždy jmenuje `FileCompass-win-x64.zip`. Jednoznačný odkaz je `https://github.com/rathousky-pro/file-compass-web/releases/download/<tag>/FileCompass-win-x64.zip`. Pro poslední stabilní vydání lze použít `https://github.com/rathousky-pro/file-compass-web/releases/latest/download/FileCompass-win-x64.zip`; beta aktualizátor vybírá vydání přes API, protože latest vynechává prerelease.
+Tag má tvar `v0.9.5-beta-build.20261104.66`, stabilní verze například `v1.0.0-build.20261105.01`. Standardní balíček používá `FileCompass-win-x64.zip`, offline varianta `FileCompass-offline-win-x64.zip`. Aktualizátor vybírá balíček odpovídající instalované variantě. Jednoznačný odkaz je `https://github.com/rathousky-pro/file-compass-web/releases/download/<tag>/FileCompass-win-x64.zip`. Pro poslední stabilní vydání lze použít `https://github.com/rathousky-pro/file-compass-web/releases/latest/download/FileCompass-win-x64.zip`; beta aktualizátor vybírá vydání přes API, protože latest vynechává prerelease.
 
 Porovnává se číselná verze, kanál a build (datum a číselné pořadí). Stejný build ani downgrade se nenabízí. Stabilní verze má přednost před beta verzí stejného čísla. ZIP musí obsahovat `file-compass-release.json` s verzí, kanálem, buildem a SHA-256 všech dodaných souborů; shoda je kontrolována také proti informativní verzi EXE a Windows x64 hlavičce. Kontrolní součet celého ZIP pochází z GitHub asset digest.
 
@@ -68,7 +68,7 @@ Skript sestaví čistý Release, vytvoří manifest, ZIP, součet a release-info
 Již připravený ZIP lze nahrát bez sestavování a přebalení:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/package-release.ps1 -ReleaseDirectory "E:\Programování\Commander\ai-docs\releases\github-updater-final" -Publish
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/package-release.ps1 -ReleaseDirectory "E:\Programování\FileCompass\ai-docs\releases\github-updater-final" -Publish
 ```
 
 Bez `-Publish` stejný příkaz pouze ověří připravené soubory a nepřistupuje k přihlášení ani síti. Před nahráním se ověří lokální ZIP, jeho součet a shoda manifestu s tagem. Vydání nejprve vznikne jako koncept, nahraje se ZIP a součet a zkontrolují se hashe vrácené GitHubem; teprve potom se zveřejní. Přerušené nahrávání lze dokončit stejným příkazem. Již zveřejněné totožné vydání se pouze ověří; konfliktní soubory se nepřepisují. Tyto změny samy žádné vydání nepublikují.

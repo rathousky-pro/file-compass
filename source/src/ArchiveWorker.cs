@@ -63,8 +63,8 @@ namespace FileCompass
                         {
                             while (true)
                             {
-                                byte kind = reader.ReadByte(); string text = Receive(reader, kind == 1 ? 4096 : checked(settings.MaximumListingMiB * 1048576));
-                                if (kind == 1) { if (progress != null && (!reported || notification.ElapsedMilliseconds >= 100 || text.StartsWith("@archive-compression|", StringComparison.Ordinal) || text.TrimEnd().EndsWith("100%", StringComparison.Ordinal))) { progress(text); reported = true; notification.Restart(); } continue; }
+                                byte kind = reader.ReadByte(); string text = Receive(reader, kind == 1 ? 262144 : checked(settings.MaximumListingMiB * 1048576));
+                                if (kind == 1) { if (progress != null && (!reported || notification.ElapsedMilliseconds >= 100 || text.StartsWith("@extract|", StringComparison.Ordinal) || text.StartsWith("@archive-compression|", StringComparison.Ordinal) || text.TrimEnd().EndsWith("100%", StringComparison.Ordinal))) { progress(text); reported = true; notification.Restart(); } continue; }
                                 if (kind == 2) return text;
                                 if (kind == 3) throw new ArchivePasswordException();
                                 if (kind == 5) throw new ArchiveMemoryException();
@@ -185,23 +185,42 @@ namespace FileCompass
                 bool direct = stripArgument != null, skipExisting = args.Contains("-fc-skip");
                 string zoneArgument = args.FirstOrDefault(x => x.StartsWith("-fc-zone=", StringComparison.Ordinal));
                 string zone = zoneArgument == null ? null : Encoding.UTF8.GetString(Convert.FromBase64String(zoneArgument.Substring(9)));
-                foreach (var item in entries)
+                var selected = entries.Where(x => wanted == null || wanted.Contains(x.FileName)).ToList();
+                long total = selected.Where(x => !x.IsDirectory).Sum(x => (long)x.Size);
+                long done = 0;
+                var clock = Stopwatch.StartNew();
+                bool first = true;
+                foreach (var item in selected)
                 {
-                    if (wanted != null && !wanted.Contains(item.FileName)) continue;
-                    budget.Check(); progress(L.Text("archive.extractingMemberPrefix") + item.FileName);
+                    budget.Check();
+                    long fileDone = 0, size = (long)item.Size;
+                    void Report(int count)
+                    {
+                        fileDone += count;
+                        done += count;
+                        if (!first && clock.ElapsedMilliseconds < 100) return;
+                        first = false;
+                        clock.Restart();
+                        progress("@extract|" + new ArchiveCompressionProgress {
+                            Percent = total == 0 ? 0 : Math.Min(99.9, 100.0 * done / total),
+                            Original = total, Processed = done, CurrentFile = item.FileName,
+                            FileDone = fileDone, FileTotal = size
+                        }.Encode());
+                    }
+                    Report(0);
                     string relative = item.FileName;
                     if (direct) { if (relative.Length <= strip) continue; relative = relative.Substring(strip); }
                     string path = command == "x" ? ArchiveEngine.DiskPath(destination, relative) : null;
                     if (path != null) RejectLinks(path);
                     if (item.IsDirectory) { if (path != null) Directory.CreateDirectory(path); continue; }
                     if (path != null) Directory.CreateDirectory(Path.GetDirectoryName(path));
-                    if (direct && skipExisting && File.Exists(path)) continue;
+                    if (direct && skipExisting && File.Exists(path)) { done += size; continue; }
                     if (direct && zone != null) {
                         using (var created = new FileStream(path, skipExisting ? FileMode.CreateNew : FileMode.Create, FileAccess.Write, FileShare.None)) { }
                         AttachmentSecurity.WriteZone(path, zone);
                     }
                     using (var output = path == null ? Stream.Null : new FileStream(path, direct && zone != null ? FileMode.Truncate : direct && skipExisting ? FileMode.CreateNew : FileMode.Create, FileAccess.Write, FileShare.None))
-                    using (var bounded = new ArchiveOutputStream(output, budget, path))
+                    using (var bounded = new ArchiveOutputStream(output, budget, path, written: Report))
                     {
                         try { extractor.ExtractFile(item.Index, bounded); }
                         catch (SharpSevenZipException) { if (item.Encrypted) throw new ArchivePasswordException(); throw; }
@@ -384,8 +403,9 @@ namespace FileCompass
     internal sealed class ArchiveOutputStream : Stream
     {
         readonly Stream output; readonly ArchiveBudget budget; readonly string path; readonly bool extracted;
-        internal ArchiveOutputStream(Stream output, ArchiveBudget budget, string path, bool extracted = true) { this.output = output; this.budget = budget; this.path = path; this.extracted = extracted; }
-        public override void Write(byte[] buffer, int offset, int count) { budget.Write(count, path, extracted); output.Write(buffer, offset, count); }
+        readonly Action<int> written;
+        internal ArchiveOutputStream(Stream output, ArchiveBudget budget, string path, bool extracted = true, Action<int> written = null) { this.written = written; this.output = output; this.budget = budget; this.path = path; this.extracted = extracted; }
+        public override void Write(byte[] buffer, int offset, int count) { budget.Write(count, path, extracted); output.Write(buffer, offset, count); written?.Invoke(count); }
         public override bool CanRead { get { return output.CanRead; } } public override bool CanSeek { get { return output.CanSeek; } } public override bool CanWrite { get { return true; } }
         public override long Length { get { return output.Length; } } public override long Position { get { return output.Position; } set { output.Position = value; } }
         public override void SetLength(long value) { if (extracted && value > budget.MaximumBytes) throw new IOException(L.Text("archive.outputFileLengthLimit")); output.SetLength(value); }

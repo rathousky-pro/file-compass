@@ -61,7 +61,7 @@ if mode.startswith("ftps"):
     from pyftpdlib.handlers import TLS_FTPHandler
     from OpenSSL import SSL
     private = rsa.generate_private_key(65537, 2048)
-    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "Commander loopback test")])
+    name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "FileCompass loopback test")])
     now = datetime.datetime.now(datetime.timezone.utc)
     san = x509.SubjectAlternativeName([x509.DNSName("wrong.example")] if mode == "ftps-wrong-host" else [x509.IPAddress(ipaddress.ip_address("127.0.0.1"))])
     cert = x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(private.public_key()).serial_number(x509.random_serial_number()).not_valid_before(now-datetime.timedelta(minutes=1)).not_valid_after(now+datetime.timedelta(days=1)).add_extension(san,False).add_extension(x509.BasicConstraints(ca=True,path_length=None),True).sign(private,hashes.SHA256())
@@ -79,7 +79,7 @@ if mode.startswith("ftps"):
     handler.tls_control_required = handler.tls_data_required = True
     if mode == "ftps-client":
         client_key = rsa.generate_private_key(65537,2048)
-        client_name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME,"Commander client")])
+        client_name = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME,"FileCompass client")])
         client_cert = x509.CertificateBuilder().subject_name(client_name).issuer_name(name).public_key(client_key.public_key()).serial_number(x509.random_serial_number()).not_valid_before(now-datetime.timedelta(minutes=1)).not_valid_after(now+datetime.timedelta(days=1)).sign(private,hashes.SHA256())
         folder.joinpath("client.pfx").write_bytes(pkcs12.serialize_key_and_certificates(b"test",client_key,client_cert,None,serialization.NoEncryption()))
         ctx = handler.get_ssl_context()

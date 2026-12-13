@@ -27,7 +27,7 @@ namespace FileCompass {
                 string jpg=Path.Combine(root,"EXIF.jpg");var jpgEncoder=new JpegBitmapEncoder();jpgEncoder.Frames.Add(BitmapFrame.Create(bitmap));using(var output=File.Create(jpg))jpgEncoder.Save(output);
                 using(var tag=TagLib.File.Create(jpg)){tag.GetTag(TagLib.TagTypes.TiffIFD,true);var photo=(TagLib.Image.CombinedImageTag)tag.Tag;photo.Make="Compass Camera";photo.Model="Test Model";photo.DateTime=new DateTime(2024,6,15,12,30,0);tag.Save();}
                 var exif=FileMetadata.Read(jpg);check(Get(exif,"camera")=="Test Model"&&Get(exif,"taken")!=null,"EXIF camera and capture date are extracted");
-                string ico=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","..","..","source","assets","file-voyager","FileVoyager-FloppyOrbit.ico"));
+                string ico=Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"..","..","..","source","assets","filecompass","FileCompass-FloppyOrbit.ico"));
                 var icon=FileMetadata.Read(ico);check(Get(icon,"iconSizes").Contains("256 × 256"),"ICO lists embedded image sizes");
                 string docx=Path.Combine(root,"Dokument.docx");
                 Package(docx,"docProps/core.xml","<core><title>Test title</title><creator>Compass Author</creator></core>","docProps/app.xml","<Properties><Pages>3</Pages><Words>25</Words></Properties>","word/document.xml","<document><body><p><t>Hello document details.</t></p><p><t>Second paragraph.</t></p></body></document>");

@@ -1,8 +1,6 @@
-param([string]$OutputDirectory = '', [switch]$Release)
+param([string]$OutputDirectory = '', [switch]$Release, [switch]$Offline)
 $ErrorActionPreference = 'Stop'
 if(!(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'ui\YamlDotNet.dll'))){throw 'Missing YAML editor dependency. Run source/prepare-editor.ps1 first.'}
-$compiler = Join-Path $PSScriptRoot 'downloads\media\roslyn\tasks\net472\csc.exe'
-if (-not (Test-Path -LiteralPath $compiler)) { throw 'Missing helper compiler. Run source/prepare-media.ps1 -CompilerOnly first.' }
 $projectRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
 if ($Release -and [string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $projectRoot ('dist\FileCompass-' + [Guid]::NewGuid().ToString('N')) }
 $bin = if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { Join-Path $projectRoot 'bin' } else { [IO.Path]::GetFullPath($OutputDirectory) }
@@ -40,11 +38,15 @@ $configuration = if ($Release) { 'Release' } else { 'Debug' }
 $buildInfoDirectory = Join-Path $PSScriptRoot ('obj\build-' + [Guid]::NewGuid().ToString('N'))
 $publishDirectory = Join-Path $buildInfoDirectory 'publish'
 $assemblyDirectory = Join-Path $buildInfoDirectory 'assembly'
-& $dotnet publish (Join-Path $PSScriptRoot 'FileCompass.csproj') -c $configuration -o $publishDirectory "-p:OutputPath=$assemblyDirectory"
+$thin = $Release -and !$Offline
+& $dotnet publish "-p:ThinPackage=$thin" (Join-Path $PSScriptRoot 'FileCompass.csproj') -c $configuration -o $publishDirectory "-p:OutputPath=$assemblyDirectory"
 if ($LASTEXITCODE -ne 0) { throw 'File Compass .NET 10 publish failed.' }
-Copy-Item -LiteralPath (Join-Path $publishDirectory 'File Compass.exe') -Destination $bin -Force
+$appDir = if ($thin) { (New-Item -ItemType Directory -Force -Path (Join-Path $bin 'libraries\app')).FullName } else { $bin }
+Copy-Item -LiteralPath (Join-Path $publishDirectory 'File Compass.exe') -Destination $appDir -Force
+
 $runtimeNotices = (New-Item -ItemType Directory -Path (Join-Path $bin 'help\licenses\dotnet') -Force).FullName
 foreach ($name in @('LICENSE.txt','THIRD-PARTY-NOTICES.txt','WindowsDesktop-LICENSE.txt','System.Management-THIRD-PARTY-NOTICES.txt')) {
+    if ($thin -and $name -ne 'System.Management-THIRD-PARTY-NOTICES.txt') { continue }
     Copy-Item -LiteralPath (Join-Path $publishDirectory "runtime-notices\$name") -Destination $runtimeNotices -Force
 }
 $dependencies = Get-Content -LiteralPath (Join-Path $assemblyDirectory 'File Compass.deps.json') -Raw | ConvertFrom-Json
@@ -65,9 +67,10 @@ $exportDirectory = Join-Path $buildInfoDirectory 'icons-tool'
 $appAssembly = Join-Path $assemblyDirectory 'File Compass.dll'
 & $dotnet build (Join-Path $PSScriptRoot 'icon-builder\BuildIconLibraries.csproj') -c Release -o $exportDirectory "-p:FileCompassAssembly=$appAssembly"
 if ($LASTEXITCODE -ne 0) { throw 'Icon exporter build failed.' }
-& $dotnet (Join-Path $exportDirectory 'BuildIconLibraries.dll') (Join-Path $PSScriptRoot 'ui\icons') (Join-Path $bin 'icons') (Join-Path $PSScriptRoot 'assets\file-voyager')
+& $dotnet (Join-Path $exportDirectory 'BuildIconLibraries.dll') (Join-Path $PSScriptRoot 'ui\icons') (Join-Path $bin 'icons') (Join-Path $PSScriptRoot 'assets\filecompass')
 if ($LASTEXITCODE -ne 0) { throw 'Icon export failed.' }
-& $compiler '/nologo' '/target:library' '/platform:x64' ('/out:' + (Join-Path $bin 'icons\FileCompass.Icons.dll')) ('/win32res:' + (Join-Path $bin 'icons\ApplicationIcons.res')) (Join-Path $PSScriptRoot 'ApplicationIconLibrary.cs')
+. (Join-Path $PSScriptRoot 'sdk-compiler.ps1')
+& $dotnet $compiler '/nostdlib' ('/reference:' + $core.FullName) '/nologo' '/target:library' '/platform:x64' ('/out:' + (Join-Path $bin 'icons\FileCompass.Icons.dll')) ('/win32res:' + (Join-Path $bin 'icons\ApplicationIcons.res')) (Join-Path $PSScriptRoot 'ApplicationIconLibrary.cs')
 if ($LASTEXITCODE -ne 0) { throw 'Sestavení knihovny ikon aplikace selhalo.' }
 Remove-Item -LiteralPath (Join-Path $bin 'icons\ApplicationIcons.res') -Force
 # Remove only the former asset directory inside this verified output directory.
@@ -148,3 +151,5 @@ if ($Release) {
 New-Item -ItemType Directory -Path (Join-Path $bin 'plugins/media') -Force | Out-Null
 Copy-Item -Path (Join-Path $PSScriptRoot 'plugins/media/*') -Destination (Join-Path $bin 'plugins/media') -Recurse -Force
 & (Join-Path $PSScriptRoot 'copy-license-index.ps1') -OutputDirectory $bin
+
+if ($thin) { & (Join-Path $PSScriptRoot 'build-launcher.ps1') -Directory $bin }

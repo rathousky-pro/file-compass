@@ -18,7 +18,7 @@ namespace FileCompass
             long entered = Stopwatch.GetTimestamp();
             try
             {
-                string directory = AppDomain.CurrentDomain.BaseDirectory;
+                string directory = AppPaths.ProgramDirectory;
                 bool diagnosticTest = Environment.GetEnvironmentVariable("FILE_COMPASS_PERFORMANCE_TEST") == "1";
                 if (!diagnosticTest && (Array.Exists(args, x => x.StartsWith("--", StringComparison.Ordinal)) ||
                     !File.Exists(Path.Combine(directory, "performance-measurement.txt")))) return;

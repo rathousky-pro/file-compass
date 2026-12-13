@@ -100,7 +100,9 @@ namespace FileCompass
                     ArchiveEngine.Extract(document, new[] { "složka" }, output, CancellationToken.None);
                     check(File.ReadAllText(Path.Combine(output, "složka", "český [1].txt")) == "původní obsah" && !File.Exists(Path.Combine(output, "soused.txt")), format + " extracts only selected directory with exact content");
                     string direct = Directory.CreateDirectory(Path.Combine(root, "direct-" + format)).FullName;
-                    ArchiveEngine.ExtractDirect(document, new[] { "složka/český [1].txt" }, "složka", direct, false, CancellationToken.None);
+                    var reports = new List<string>();
+                    ArchiveEngine.ExtractDirect(document, new[] { "složka/český [1].txt" }, "složka", direct, false, CancellationToken.None, reports.Add);
+                    check(reports.Any(r => r.StartsWith("@extract|") && ArchiveCompressionProgress.TryParse(r.Substring(9), out var state) && state.Original == new FileInfo(nested).Length && state.CurrentFile.EndsWith(Path.GetFileName(nested))), "Selected extraction reports file and byte total");
                     string directFile = Path.Combine(direct, "český [1].txt"); check(File.ReadAllText(directFile) == "původní obsah", format + " direct extraction strips the current archive folder");
                     File.WriteAllText(directFile, "existing"); ArchiveEngine.ExtractDirect(document, new[] { "složka/český [1].txt" }, "složka", direct, false, CancellationToken.None);
                     check(File.ReadAllText(directFile) == "existing", format + " direct extraction skips existing files");

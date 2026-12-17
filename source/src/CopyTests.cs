@@ -185,6 +185,8 @@ namespace FileCompass
                     result = new CopyEngine(new CopyOptions { Target = output }, control, c => new CopyDecision(CopyChoice.Overwrite), null).Run(new[] { a });
                     assert(result.Cancelled, "cancel while paused");
                 }
+                if (Application.Current == null) new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                FluentTheme.Ensure();
                 Window owner = null;
                 var setup = new CopySetupDialog(owner, new[] { new Entry { FullPath = large, Name = "large.bin", Bytes = new FileInfo(large).Length } }, output, new string[0]);
                 Render(setup, Path.Combine(workspace, "copy-setup.png")); setup.Close();

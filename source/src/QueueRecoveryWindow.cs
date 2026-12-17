@@ -61,7 +61,7 @@ namespace FileCompass
                     targets = files.Where(x => !x.Done).OrderByDescending(x => x.Directory).ThenBy(x => x.Source.Length).ToDictionary(x => x.Source,x => x.Target,StringComparer.OrdinalIgnoreCase); sources = targets.Keys.ToArray();
                     if (sources.Length == 0) { durableQueue.Remove(transfer); return; }
                 }
-                transfer.Running = true; EnqueueCopy(new CopyJob { Sources = sources,Options = options,Durable = transfer,RecoveryTargets = targets }); if (!copyRunning) RunCopyQueue(); return;
+                transfer.Running = true; EnqueueCopy(new CopyJob { Sources = sources,Options = options,Durable = transfer,RecoveryTargets = targets }); StartCopyQueues(); return;
             }
             RemoteConnection source = null,target = null;
             try {
@@ -108,7 +108,7 @@ namespace FileCompass
             if (fileToolsRunning > 0 || archiveOperations > 0 || deletions > 0 || busy) { MessageBox.Show(this,L.Text("queue.waitForOtherOperations"),L.Text("queue.saveTitle")); return; }
             preserveQueueOnExit = true; IsEnabled = false;
             try {
-                foreach (var job in copyJobs) if (job.Durable != null) durableQueue.Finish(job.Durable,false); copyJobs.Clear(); if (copyControl != null) copyControl.Cancel(); foreach (var job in networkJobs.Where(x => !x.Finished)) { job.KeepPartialOnCancel = true; job.Cancel(); }
+                foreach (var job in copyJobs.Concat(smbCopyJobs)) if (job.Durable != null) durableQueue.Finish(job.Durable,false); copyJobs.Clear(); smbCopyJobs.Clear(); foreach (var activeCopy in activeCopyJobs.Values.ToArray()) activeCopy.Item1.Cancel(); if (copyControl != null) copyControl.Cancel(); foreach (var job in networkJobs.Where(x => !x.Finished)) { job.KeepPartialOnCancel = true; job.Cancel(); }
                 while (copyRunning || networkCopies > 0 || networkJobs.Any(x => x.Planning > 0)) await Task.Delay(100);
                 Close();
             } finally { preserveQueueOnExit = false; IsEnabled = true; }

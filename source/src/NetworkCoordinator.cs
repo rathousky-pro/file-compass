@@ -11,6 +11,7 @@ namespace FileCompass
     public partial class MainWindow
     {
         NetworkSettingsStore networkStore;
+        readonly System.Threading.SemaphoreSlim ftpTransferGate = new System.Threading.SemaphoreSlim(1, 1);
         internal void OpenDiscoveredService(FilePanel panel,Entry entry)
         {
             panel.CancelNavigation();
@@ -296,21 +297,24 @@ namespace FileCompass
             var setup = new NetworkCopyDialog(this, entries.Length, source.DisplayPath, target.DisplayPath, source.Remote == null ? null : source.Remote.Profile, target.Remote == null ? null : target.Remote.Profile,move);
             if (move) setup.Title = L.Text("network.moveTitle");
             if (setup.ShowDialog() != true) return;
-            if (source.IsRemote && target.IsRemote) { await StartNetworkRelay(entries,source.Remote,target.Remote,target.CurrentPath,target,setup.Rule,move); if (move) source.Refresh(); return; }
-            await StartNetworkCopy(entries.ToArray(), source.Remote ?? target.Remote, source.IsRemote, target.CurrentPath, target, setup.Rule,move);
+            if (source.IsRemote && target.IsRemote) { await StartNetworkRelay(entries,source.Remote,target.Remote,target.CurrentPath,target,setup.Rule,move,queueByProtocol:setup.QueueByProtocol); if (move) source.Refresh(); return; }
+            await StartNetworkCopy(entries.ToArray(), source.Remote ?? target.Remote, source.IsRemote, target.CurrentPath, target, setup.Rule,move,queueByProtocol:setup.QueueByProtocol);
             if (move) source.Refresh();
         }
-        internal async Task<NetworkTransferJob> StartNetworkCopy(Entry[] entries, RemoteConnection browsing, bool download, string destination, FilePanel target = null, NetworkCopyRule rule = NetworkCopyRule.Skip, bool move = false,DurableTransfer recovery = null)
+        internal async Task<NetworkTransferJob> StartNetworkCopy(Entry[] entries, RemoteConnection browsing, bool download, string destination, FilePanel target = null, NetworkCopyRule rule = NetworkCopyRule.Skip, bool move = false,DurableTransfer recovery = null, bool queueByProtocol = true)
         {
             entries = entries.Select(x => new Entry { FullPath = x.FullPath, Name = x.Name, IsDirectory = x.IsDirectory, Bytes = x.Bytes }).ToArray();
             var durable = recovery ?? durableQueue.Begin(download ? "Download" : "Upload",entries.Select(x => x.FullPath).ToArray(),destination,null,rule,move,download ? browsing.Profile : null,download ? null : browsing.Profile);
             var planner = browsing.TransferConnection();
+            bool groupFtp = queueByProtocol && browsing.Profile.Protocol == NetworkProtocol.FTP;
             // An explicit resume must not disappear into a previous job's root
             // de-duplication set after an individual item was interrupted.
-            NetworkTransferJob job = null;
+            NetworkTransferJob job = groupFtp && recovery == null && rule != NetworkCopyRule.Resume
+                ? networkJobs.AsEnumerable().Reverse().FirstOrDefault(x => x.QueueByProtocol && x.Move == move && x.Matches(browsing, download) && x.Reserve())
+                : null;
             if (job == null)
             {
-                job = new NetworkTransferJob(browsing.Profile, download) { Move = move }; job.Reserve(); networkJobs.Add(job);
+                job = new NetworkTransferJob(browsing.Profile, download) { Move = move, QueueByProtocol = groupFtp }; job.Reserve(); networkJobs.Add(job);
                 job.ResolveConflict=delegate(string from,string to){
                     return Dispatcher.Invoke(new Func<NetworkCopyRule>(delegate {
                         var answer=MessageBox.Show(this,L.Format("transfer.conflictQuestion",from,to),L.Text("transfer.existingFilesLabel"),MessageBoxButton.YesNoCancel,MessageBoxImage.Question);
@@ -370,14 +374,28 @@ namespace FileCompass
         {
             long started = PerformanceLog.Start;
             string outcome = "failed";
+            bool useFtpGate = job.QueueByProtocol && (job.Profile.Protocol == NetworkProtocol.FTP || (job.RelayTarget != null && job.RelayTarget.Protocol == NetworkProtocol.FTP));
+            bool acquiredFtpGate = false;
             try
             {
-                var result = await Task.Run(delegate { using (connection) using (relayTarget) return relayTarget == null ? NetworkCopyWorker.Run(job, connection) : NetworkRelay.Run(job, connection, relayTarget); });
-                bool errors = job.SnapshotItems().Any(x => x.State.StartsWith(L.Code("state.error")));
-                bool skippedMove = job.Move && result.Skipped > 0;
-                outcome = errors || skippedMove ? "completed_with_errors" : "completed";
-                job.Finish(errors || skippedMove ? L.Text("state.completedWithErrors") : L.Code("state.completed"));
-                job.Activity.Finish((errors ? L.Text("state.completedWithErrors") : skippedMove ? L.Text("transfer.moveSkippedStatus") : L.Code("state.completed")) + " · " + job.Caption + (job.Move ? L.Text("copy.movedCountPrefix") : L.Text("copy.copiedCountPrefix")) + result.Copied + L.Text("copy.skippedCountSeparator") + result.Skipped + " · " + CopyUi.Bytes(job.TotalBytes) + L.Text("queue.clickToOpenSuffix"), !errors && !skippedMove);
+                using (connection) using (relayTarget)
+                {
+                    if (useFtpGate)
+                    {
+                        if (!ftpTransferGate.Wait(0))
+                        {
+                            job.SetPhase(L.Text("queue.designWaiting"));
+                            await ftpTransferGate.WaitAsync(job.Cancellation.Token);
+                        }
+                        acquiredFtpGate = true;
+                    }
+                    var result = await Task.Run(delegate { return relayTarget == null ? NetworkCopyWorker.Run(job, connection) : NetworkRelay.Run(job, connection, relayTarget); });
+                    bool errors = job.SnapshotItems().Any(x => x.State.StartsWith(L.Code("state.error")));
+                    bool skippedMove = job.Move && result.Skipped > 0;
+                    outcome = errors || skippedMove ? "completed_with_errors" : "completed";
+                    job.Finish(errors || skippedMove ? L.Text("state.completedWithErrors") : L.Code("state.completed"));
+                    job.Activity.Finish((errors ? L.Text("state.completedWithErrors") : skippedMove ? L.Text("transfer.moveSkippedStatus") : L.Code("state.completed")) + " · " + job.Caption + (job.Move ? L.Text("copy.movedCountPrefix") : L.Text("copy.copiedCountPrefix")) + result.Copied + L.Text("copy.skippedCountSeparator") + result.Skipped + " · " + CopyUi.Bytes(job.TotalBytes) + L.Text("queue.clickToOpenSuffix"), !errors && !skippedMove);
+                }
             }
             catch (OperationCanceledException) {
                 outcome = "cancelled";
@@ -386,6 +404,10 @@ namespace FileCompass
                 if (kept) job.Activity.Record.State = L.Code("state.interrupted");
             }
             catch (Exception ex) { job.Cancel(); job.Finish(L.Code("error.messagePrefix") + ex.Message); job.Activity.Finish(L.Text("transfer.failedPrefix") + ex.Message + L.Text("queue.clickToOpenSuffix"), false); }
+            finally
+            {
+                if (acquiredFtpGate) ftpTransferGate.Release();
+            }
             try { await job.PlanningCompletion; }
             finally
             {

@@ -46,6 +46,7 @@ namespace FileCompass
         internal int RelayBufferPeak;
         internal long RelayResumeOffset, RelayProbeBytes;
         internal volatile bool KeepPartialOnCancel;
+        internal bool QueueByProtocol;
         internal string PartialCleanupError;
         readonly object gate = new object();
         readonly Queue<NetworkCopyBatch> waiting = new Queue<NetworkCopyBatch>();
@@ -207,6 +208,11 @@ namespace FileCompass
         {
             lock (gate) { if (finished) return; phase = L.Text("transfer.cancellingTitle"); }
             Cancellation.Cancel(); Notify();
+        }
+        internal void SetPhase(string value)
+        {
+            lock (gate) { if (finished) return; phase = value; }
+            Notify();
         }
         public bool Finished { get { lock (gate) return finished; } }
         public long TotalBytes { get { lock (gate) return totalBytes; } }

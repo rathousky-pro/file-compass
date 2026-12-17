@@ -1,4 +1,4 @@
-﻿{
+{
   "media.addFolders": "Add folders…",
   "media.scanningFolders": "Scanning folders…",
   "media.folderStructure": "Includes subfolders. Output keeps selected folder names and their structure.",
@@ -3386,5 +3386,9 @@
   "cleanup.confirm": "Recycle {0} selected folders ({1} logical data)? Project source files will be retained.",
   "cleanup.rescan": "Processing finished. Refresh the preview before cleaning again.",
   "insight.details": "What the results mean",
-  "cleanup.output": "Output"
+  "cleanup.output": "Output",
+  "transfer.queueAfterFtp": "Queue after active FTP transfer",
+  "transfer.queueAfterSmb": "Queue after active SMB transfer",
+  "transfer.queueByProtocolHelp": "Transfers of the same protocol run sequentially one after another, even across different folders, shares, or servers.",
+  "transfer.waitingInProtocolQueue": "Waiting in {0} queue: {1}"
 }

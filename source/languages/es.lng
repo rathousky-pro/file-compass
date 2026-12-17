@@ -1,4 +1,4 @@
-﻿{
+{
   "media.addFolders": "Añadir carpetas…",
   "media.scanningFolders": "Explorando carpetas…",
   "media.folderStructure": "Incluye subcarpetas. La salida conserva los nombres y la estructura de las carpetas seleccionadas.",
@@ -3386,5 +3386,9 @@
   "cleanup.confirm": "Recycle {0} selected folders ({1} logical data)? Project source files will be retained.",
   "cleanup.rescan": "Processing finished. Refresh the preview before cleaning again.",
   "insight.details": "What the results mean",
-  "cleanup.output": "Output"
+  "cleanup.output": "Output",
+  "transfer.queueAfterFtp": "Añadir al final de la transferencia FTP en curso (cola)",
+  "transfer.queueAfterSmb": "Añadir al final de la transferencia SMB en curso (cola)",
+  "transfer.queueByProtocolHelp": "Las transferencias de la misma tecnología se ejecutan secuencialmente, incluso entre distintas carpetas, recursos o servidores.",
+  "transfer.waitingInProtocolQueue": "Esperando en la cola {0}: {1}"
 }

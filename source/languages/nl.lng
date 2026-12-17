@@ -1,4 +1,4 @@
-﻿{
+{
   "media.addFolders": "Mappen toevoegen…",
   "media.scanningFolders": "Mappen doorzoeken…",
   "media.folderStructure": "Inclusief submappen. De uitvoer behoudt de namen en structuur van de geselecteerde mappen.",
@@ -3386,5 +3386,9 @@
   "cleanup.confirm": "Recycle {0} selected folders ({1} logical data)? Project source files will be retained.",
   "cleanup.rescan": "Processing finished. Refresh the preview before cleaning again.",
   "insight.details": "What the results mean",
-  "cleanup.output": "Output"
+  "cleanup.output": "Output",
+  "transfer.queueAfterFtp": "Toevoegen aan het einde van actieve FTP-overdracht (wachtrij)",
+  "transfer.queueAfterSmb": "Toevoegen aan het einde van actieve SMB-overdracht (wachtrij)",
+  "transfer.queueByProtocolHelp": "Overdrachten van dezelfde technologie worden na elkaar uitgevoerd, ook naar andere mappen, shares of servers.",
+  "transfer.waitingInProtocolQueue": "Wachtend in {0}-wachtrij: {1}"
 }

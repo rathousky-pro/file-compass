@@ -7,6 +7,7 @@ namespace FileCompass
     public sealed class NetworkCopyDialog : Window
     {
         public NetworkCopyRule Rule;
+        public bool QueueByProtocol { get; private set; }
         public NetworkCopyDialog(Window owner, int count, string source, string target, NetworkProfile sourceProfile = null, NetworkProfile targetProfile = null, bool move = false)
         {
             CopyUi.Style(this, owner, move ? L.Text("network.moveTitle") : L.Text("network.copyTitle"), 780);
@@ -30,6 +31,17 @@ namespace FileCompass
             collisions.Children.Add(hint);
             RulePicker.Changed+=delegate(NetworkCopyRule value){Rule=value;hint.Visibility=value==NetworkCopyRule.Resume?Visibility.Visible:Visibility.Collapsed;layout.Refit();};
             SelectRule(NetworkCopyRule.Ask);
+            bool ftp = (sourceProfile != null && sourceProfile.Protocol == NetworkProtocol.FTP) || (targetProfile != null && targetProfile.Protocol == NetworkProtocol.FTP) ||
+                (!String.IsNullOrEmpty(source) && source.StartsWith("ftp://", StringComparison.OrdinalIgnoreCase)) ||
+                (!String.IsNullOrEmpty(target) && target.StartsWith("ftp://", StringComparison.OrdinalIgnoreCase));
+            if (ftp)
+            {
+                QueueByProtocol = true;
+                QueueByProtocolCheck = new CheckBox { Content = L.Text("transfer.queueAfterFtp"), IsChecked = true, Margin = new Thickness(2, 0, 2, 12), ToolTip = L.Text("transfer.queueByProtocolHelp") };
+                QueueByProtocolCheck.Checked += delegate { QueueByProtocol = true; };
+                QueueByProtocolCheck.Unchecked += delegate { QueueByProtocol = false; };
+                panel.Children.Add(QueueByProtocolCheck);
+            }
             var explanation=OperationDialogLayout.Group(details,L.Text("transfer.existingFilesLabel").TrimEnd(':'));
             explanation.Children.Add(new TextBlock{Text=cloudUpload?L.Text("cloud.restartHelp"):relay?(scp?L.Text("transfer.scpResumeUnsupportedHelp"):L.Text("transfer.partialResumeChecksHelp")):L.Text("transfer.resumeVerificationHelp"),TextWrapping=TextWrapping.Wrap,Foreground=FluentTheme.Muted});
             var buttons=layout.Actions;var cancel=CopyUi.Button(L.Text("action.cancel"),delegate{DialogResult=false;});cancel.IsCancel=true;buttons.Children.Add(cancel);
@@ -37,6 +49,7 @@ namespace FileCompass
         }
         internal readonly ConflictChoiceSelector<NetworkCopyRule> RulePicker;
         internal readonly Button Start;
+        internal readonly CheckBox QueueByProtocolCheck;
         internal void SelectRule(NetworkCopyRule rule){RulePicker.Select(rule);}
         static void AddLocation(StackPanel panel, string direction, string location, NetworkProfile profile)
         {

@@ -14,7 +14,7 @@ namespace FileCompass
     public class CopyOptions
     {
         public string Target, Filter = "*.*";
-        public bool TargetIsFile, Verify, Permissions, ReadOnly, SkipHidden, Queue, Move;
+        public bool TargetIsFile, Verify, Permissions, ReadOnly, SkipHidden, Queue, QueueByProtocol, Move;
         public CopyOptions Clone() { return (CopyOptions)MemberwiseClone(); }
         public bool Times = true, Attributes = true, EmptyFolders = true;
         public CopyRule Rule;

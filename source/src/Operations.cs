@@ -95,20 +95,23 @@ namespace FileCompass
             if (job.Durable == null) job.Durable = durableQueue.Begin("Local",job.Sources,job.Options.Target,job.Options,NetworkCopyRule.Reject,job.Options.Move,null,null);
             job.Record = new OperationRecord { Title = (job.Options.Move ? L.Text("operation.moveTitle") : L.Code("copy.title")) + " · " + job.Options.Target, State = L.Code("state.queued"), Summary = job.Sources.Length + L.Text("common.itemCountSuffix") };
             ConfigureCopyRetry(job.Record, job.Options); operationJournal.Records.Insert(0, job.Record);
+            bool useSmbQueue = IsSmbJob(job) && (job.Options.QueueByProtocol || job.Options.Queue);
+            var targetQueue = useSmbQueue ? smbCopyJobs : copyJobs;
             job.Record.Cancel = delegate
             {
-                var keep = copyJobs.Where(x => x != job).ToArray(); copyJobs.Clear(); foreach (var entry in keep) copyJobs.Enqueue(entry);
+                var keep = targetQueue.Where(x => x != job).ToArray(); targetQueue.Clear(); foreach (var entry in keep) targetQueue.Enqueue(entry);
                 durableQueue.Remove(job.Durable);
                 job.Record.State = L.Code("state.cancelled"); job.Record.Ended = DateTime.Now; job.Record.Summary = L.Text("state.cancelledBeforeStart"); operationJournal.Save();
             };
-            if (copyRunning && !job.Options.Queue) RunCopyQueue(job);
+            if (useSmbQueue) smbCopyJobs.Enqueue(job);
+            else if (activeCopyWorkers > 0 && !job.Options.Queue) RunCopyQueue(job);
             else copyJobs.Enqueue(job);
         }
         void CancelWaitingCopies()
         {
-            foreach (var job in copyJobs) if (job.Durable != null) durableQueue.Remove(job.Durable);
-            foreach (var job in copyJobs) if (job.Record != null) { job.Record.State = L.Code("state.cancelled"); job.Record.Ended = DateTime.Now; job.Record.Summary = L.Text("state.cancelledBeforeStart"); }
-            copyJobs.Clear(); operationJournal.Save();
+            foreach (var job in copyJobs.Concat(smbCopyJobs)) if (job.Durable != null) durableQueue.Remove(job.Durable);
+            foreach (var job in copyJobs.Concat(smbCopyJobs)) if (job.Record != null) { job.Record.State = L.Code("state.cancelled"); job.Record.Ended = DateTime.Now; job.Record.Summary = L.Text("state.cancelledBeforeStart"); }
+            copyJobs.Clear(); smbCopyJobs.Clear(); operationJournal.Save();
         }
         void ConfigureCopyRetry(OperationRecord record, CopyOptions options)
         {
@@ -121,7 +124,7 @@ namespace FileCompass
                     if (item.Directory) settings.Target = Path.GetDirectoryName(item.Target);
                     EnqueueCopy(new CopyJob { Sources = new[] { item.Source }, Options = settings });
                 }
-                if (!copyRunning && copyJobs.Count > 0) RunCopyQueue();
+                StartCopyQueues();
             };
         }
         internal void ShowOperationHistory()

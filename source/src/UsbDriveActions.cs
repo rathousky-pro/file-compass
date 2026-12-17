@@ -152,7 +152,7 @@ namespace FileCompass {
 
     public partial class MainWindow {
         bool usbActionRunning;
-        internal bool UsbActionsBlocked { get { return usbActionRunning || fileToolsRunning>0 || archiveOperations>0 || deletions>0 || busy || PanelsLoading || copyRunning || networkCopies>0 || networkJobs.Any(x=>x.Planning>0) || copyJobs.Count>0; } }
+        internal bool UsbActionsBlocked { get { return usbActionRunning || fileToolsRunning>0 || archiveOperations>0 || deletions>0 || busy || PanelsLoading || copyRunning || networkCopies>0 || networkJobs.Any(x=>x.Planning>0) || WaitingCopyCount>0; } }
         internal ContextMenu CreateUsbDriveMenu(string root, ExtSource source, Action<bool> invoke) {
             var menu=new ContextMenu();
             var heading=new MenuItem{Header=(ExtLocations.IsPath(root)?"EXT":root)+"  "+source.Name,IsEnabled=false};menu.Items.Add(heading);menu.Items.Add(new Separator());
@@ -169,7 +169,7 @@ namespace FileCompass {
             } catch(Exception ex) { MessageBox.Show(this,ex.Message,ApplicationBrand.Name); }
         }
         string UsbBlockReason() {
-            if(copyRunning || copyJobs.Count>0 || networkCopies>0 || networkJobs.Any(x=>x.Planning>0))return L.Text("usb.copyBusy");
+            if(copyRunning || WaitingCopyCount>0 || networkCopies>0 || networkJobs.Any(x=>x.Planning>0))return L.Text("usb.copyBusy");
             if(PanelsLoading)return L.Text("usb.panelsBusy");
             return L.Text("app.fileOperationBusy");
         }

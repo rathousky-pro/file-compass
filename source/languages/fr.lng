@@ -1,4 +1,4 @@
-﻿{
+{
   "media.addFolders": "Ajouter des dossiers…",
   "media.scanningFolders": "Analyse des dossiers…",
   "media.folderStructure": "Inclut les sous-dossiers. La sortie conserve les noms et la structure des dossiers sélectionnés.",
@@ -3386,5 +3386,9 @@
   "cleanup.confirm": "Recycle {0} selected folders ({1} logical data)? Project source files will be retained.",
   "cleanup.rescan": "Processing finished. Refresh the preview before cleaning again.",
   "insight.details": "What the results mean",
-  "cleanup.output": "Output"
+  "cleanup.output": "Output",
+  "transfer.queueAfterFtp": "Ajouter à la fin du transfert FTP en cours (file d'attente)",
+  "transfer.queueAfterSmb": "Ajouter à la fin du transfert SMB en cours (file d'attente)",
+  "transfer.queueByProtocolHelp": "Les transferts d'une même technologie s'exécutent à la suite, même vers d'autres dossiers, partages ou serveurs.",
+  "transfer.waitingInProtocolQueue": "En attente dans la file {0} : {1}"
 }

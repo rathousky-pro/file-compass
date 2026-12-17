@@ -1,4 +1,4 @@
-﻿{
+{
   "media.addFolders": "Přidat složky…",
   "media.scanningFolders": "Procházím složky…",
   "media.folderStructure": "Včetně podsložek. Výstup zachová názvy vybraných složek a jejich strukturu.",
@@ -3386,5 +3386,9 @@
   "cleanup.confirm": "Přesunout {0} vybraných složek ({1} logických dat) do Koše? Zdrojové soubory projektu zůstanou zachovány.",
   "cleanup.rescan": "Zpracování dokončeno. Před dalším čištěním obnovte náhled.",
   "insight.details": "Co výsledky znamenají",
-  "cleanup.output": "Výstup"
+  "cleanup.output": "Výstup",
+  "transfer.queueAfterFtp": "Přidat na konec probíhajícího FTP přenosu (fronta)",
+  "transfer.queueAfterSmb": "Přidat na konec probíhajícího SMB přenosu (fronta)",
+  "transfer.queueByProtocolHelp": "Přenosy stejné technologie se řadí postupně za sebe, i když směřují do jiných složek nebo na jiný disk či server.",
+  "transfer.waitingInProtocolQueue": "Ve frontě {0} čeká: {1}"
 }

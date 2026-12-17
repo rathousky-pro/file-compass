@@ -93,6 +93,8 @@ namespace FileCompass
         public CopyOptions Options;
         internal ExtSource EjectDestination { get; private set; }
         readonly CheckBox ejectDestination = new CheckBox { Content = L.Text("usb.ejectAfterCopy"), Margin = new Thickness(2, 4, 2, 8) };
+        readonly CheckBox queueByProtocol = new CheckBox { Content = L.Text("transfer.queueAfterSmb"), IsChecked = true, Margin = new Thickness(2, 4, 2, 8), ToolTip = L.Text("transfer.queueByProtocolHelp"), Visibility = Visibility.Collapsed };
+        internal CheckBox QueueByProtocolCheck { get { return queueByProtocol; } }
         readonly ComboBox destination = new ComboBox { IsEditable = true, Height = 26 };
         readonly ComboBox filter = new ComboBox { IsEditable = true, Text = "*.*", Height = 26 };
         readonly ConflictChoiceSelector<CopyRule> rule = new ConflictChoiceSelector<CopyRule>(
@@ -107,14 +109,14 @@ namespace FileCompass
         readonly CheckBox empty = new CheckBox { Content = L.Text("copy.copyEmptyFolders"), IsChecked = true, Margin = new Thickness(2, 4, 2, 4) };
         readonly CheckBox fileTarget = new CheckBox { Content = L.Text("copy.destinationIncludesNewName"), Margin = new Thickness(2, 4, 2, 4) };
         readonly string sourceDirectory, initialMoveTarget;
-        readonly bool moving, single;
+        readonly bool moving, single, sourceIsSmb;
         public CopySetupDialog(Window owner, IList<Entry> entries, string target, IEnumerable<string> recent, bool move = false, ProgramSettings defaults = null, bool allowUsbEject = false)
         {
             CopyUi.Style(this, owner, move ? L.Text("copy.moveDialogTitle") : L.Text("copy.copyDialogTitle"), 650);
             defaults = defaults ?? ProgramSettings.Load();
             verify.IsChecked = defaults.DefaultCopyVerify; permissions.IsChecked = defaults.DefaultCopyPermissions; times.IsChecked = defaults.DefaultCopyTimes;
             attributes.IsChecked = defaults.DefaultCopyAttributes; empty.IsChecked = defaults.DefaultCopyEmptyFolders; hidden.IsChecked = defaults.DefaultCopySkipHidden;
-            moving = move; single = entries.Count == 1; sourceDirectory = move && single ? Path.GetDirectoryName(entries[0].FullPath.TrimEnd('\\')) : target;
+            moving = move; single = entries.Count == 1; sourceIsSmb = entries.Any(x => MainWindow.IsSmbPath(x.FullPath)); sourceDirectory = move && single ? Path.GetDirectoryName(entries[0].FullPath.TrimEnd('\\')) : target;
             verify.ToolTip = L.Text("copy.verificationCostHelp");
             var summary=L.Format("copy.designSummary",entries.Count(x=>!x.IsDirectory),entries.Count(x=>x.IsDirectory))+(entries.Any(x=>!x.IsDirectory)?" · "+CopyUi.Bytes(entries.Where(x=>!x.IsDirectory).Sum(x=>x.Bytes)):"");
             var layout=new OperationDialogLayout(this,L.Text(move?"copy.designMove":"copy.designCopy"),summary);
@@ -138,6 +140,11 @@ namespace FileCompass
                 ejectDestination.ToolTip = L.Text("usb.ejectAfterCopyHelp");
                 destinationSection.Children.Add(ejectDestination);
             }
+            destinationSection.Children.Add(queueByProtocol);
+            Action updateSmbQueue = delegate { queueByProtocol.Visibility = sourceIsSmb || MainWindow.IsSmbPath(destination.Text.Trim()) ? Visibility.Visible : Visibility.Collapsed; };
+            destination.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler(delegate { updateSmbQueue(); }));
+            destination.SelectionChanged += delegate { Dispatcher.BeginInvoke(new Action(updateSmbQueue)); };
+            updateSmbQueue();
             var pathActions = new WrapPanel { Margin = new Thickness(0,5,0,12) };
             pathActions.Children.Add(CopyUi.Button(L.Text("copy.designBrowse"), Browse));
             pathActions.Children.Add(CopyUi.Button(L.Text("copy.designNewFolder"), NewFolder)); layout.AddNavigationAction(L.Text("copy.designBrowse"),Browse);layout.AddNavigationAction(L.Text("copy.designNewFolder"),NewFolder);
@@ -190,7 +197,8 @@ namespace FileCompass
             bool namedMove = moving && single && !raw.EndsWith("\\") && !raw.EndsWith("/") && (String.Equals(target, initialMoveTarget, StringComparison.OrdinalIgnoreCase) || !Path.IsPathRooted(raw));
             bool folder = !namedMove && (raw.EndsWith("\\") || raw.EndsWith("/") || raw.EndsWith("\\*.*") || Directory.Exists(target));
             bool exact = fileTarget.IsChecked == true || (moving && single && !folder);
-            return new CopyOptions { Target = target, Filter = filter.Text, Queue = queue, Move = moving, Verify = verify.IsChecked == true, Permissions = permissions.IsChecked == true,
+            bool smb = sourceIsSmb || MainWindow.IsSmbPath(target);
+            return new CopyOptions { Target = target, Filter = filter.Text, Queue = queue, QueueByProtocol = smb && queueByProtocol.IsChecked == true, Move = moving, Verify = verify.IsChecked == true, Permissions = permissions.IsChecked == true,
                 ReadOnly = readOnly.IsChecked == true, Times = times.IsChecked == true, Attributes = attributes.IsChecked == true, SkipHidden = hidden.IsChecked == true,
                 EmptyFolders = empty.IsChecked == true, TargetIsFile = exact, Rule = rule.Value };
         }
@@ -262,7 +270,10 @@ namespace FileCompass
         internal Action BecameBackground, BecameForeground;
         readonly TransferWindowState placement;
         internal void RestoreProgress() { placement.Restore(); }
+        internal void SendToBackground() { placement.Background(); }
         readonly CopyControl control;
+        readonly Func<string> queueStatusProvider;
+        readonly TextBlock queueStatus = new TextBlock { Margin = new Thickness(0, 8, 0, 0), Foreground = FluentTheme.Accent, TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
         readonly CompressionRatioTrend speedTrend = new CompressionRatioTrend { SpeedMode=true,Height=60 };
         Button pauseButton;
         internal void TogglePause() { control.Pause(!control.Paused); pauseButton.Content = control.Paused ? L.Text("action.resume") : L.Text("action.pause"); UpdateMetrics(); }
@@ -295,14 +306,21 @@ namespace FileCompass
             if (totalProgress.Preparing) filePercent.Text = totalPercent.Text = "—";
             if (!complete) speedTrend.Add(metrics.BytesPerSecond / 1048576.0, QueueFraction);
             speed.Text = (metrics.BytesPerSecond / 1048576.0).ToString("F1") + " MiB/s";
+            if (queueStatusProvider != null)
+            {
+                string status = queueStatusProvider();
+                queueStatus.Text = status ?? "";
+                queueStatus.Visibility = String.IsNullOrEmpty(status) ? Visibility.Collapsed : Visibility.Visible;
+            }
             if (MetricsChanged != null) MetricsChanged();
         }
-        public CopyProgressDialog(Window owner, CopyControl control)
+        public CopyProgressDialog(Window owner, CopyControl control, Func<string> queueInfo = null)
         {
-            this.control = control; CopyUi.Style(this, owner, L.Text("copy.progressWindowTitle"), 580);
+            this.control = control; queueStatusProvider = queueInfo; CopyUi.Style(this, owner, L.Text("copy.progressWindowTitle"), 580);
             ResizeMode = ResizeMode.NoResize; SizeToContent = SizeToContent.Height;
             placement = new TransferWindowState(this,delegate { if (BecameBackground != null) BecameBackground(); },delegate { if (BecameForeground != null) BecameForeground(); });
             presentation = new TransferProgressLayout(this,L.Text("copy.progressWindowTitle"));
+            presentation.Supplement.Children.Add(queueStatus);
             phase=presentation.Remaining;count=presentation.Count;totals=presentation.Totals;
             filePercent=presentation.FilePercent;totalPercent=presentation.Percent;fileProgress=presentation.File;totalProgress=presentation.Overall;
             source.Margin = target.Margin = new Thickness(0,3,0,3);presentation.DetailBody.Children.Add(source);presentation.DetailBody.Children.Add(target);

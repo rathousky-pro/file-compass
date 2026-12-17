@@ -82,13 +82,14 @@ namespace FileCompass
     }
     public partial class MainWindow
     {
-        internal async Task<NetworkTransferJob> StartNetworkRelay(Entry[] entries, RemoteConnection source, RemoteConnection target, string destination, FilePanel targetPanel = null, NetworkCopyRule rule = NetworkCopyRule.Skip, bool move = false,DurableTransfer recovery = null)
+        internal async Task<NetworkTransferJob> StartNetworkRelay(Entry[] entries, RemoteConnection source, RemoteConnection target, string destination, FilePanel targetPanel = null, NetworkCopyRule rule = NetworkCopyRule.Skip, bool move = false,DurableTransfer recovery = null, bool queueByProtocol = true)
         {
             entries = entries.Where(x => !x.IsParent).Select(x => new Entry { FullPath = x.FullPath, IsDirectory = x.IsDirectory, Bytes = x.Bytes }).ToArray();
             var durable = recovery ?? durableQueue.Begin("Relay",entries.Select(x => x.FullPath).ToArray(),destination,null,rule,move,source.Profile,target.Profile);
             var planner = source.TransferConnection(); NetworkTransferJob job = null;
             if (job == null) {
-                job = new NetworkTransferJob(source.Profile,false,target.Profile) { Move = move }; job.Reserve();
+                bool groupFtp = queueByProtocol && (source.Profile.Protocol == NetworkProtocol.FTP || target.Profile.Protocol == NetworkProtocol.FTP);
+                job = new NetworkTransferJob(source.Profile,false,target.Profile) { Move = move, QueueByProtocol = groupFtp }; job.Reserve();
                 job.ResolveConflict=delegate(string from,string to){
                     return Dispatcher.Invoke(new Func<NetworkCopyRule>(delegate {
                         var answer=MessageBox.Show(this,L.Format("transfer.conflictQuestion",from,to),L.Text("transfer.existingFilesLabel"),MessageBoxButton.YesNoCancel,MessageBoxImage.Question);

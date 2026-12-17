@@ -192,7 +192,7 @@ namespace FileCompass
                 await RunArchiveTransfer(entries, sourceArchive, targetArchive, prefix, destination, options, rule, ArchiveSettings.Load(), sourceRemote, targetRemote, target);
             } else {
                 var dialog = new NetworkCopyDialog(this, entries.Length, sourceDisplay, target.DisplayPath, sourceRemote.Profile, null); if (dialog.ShowDialog() != true) return;
-                await StartNetworkCopy(entries, sourceRemote, true, destination, target, dialog.Rule);
+                await StartNetworkCopy(entries, sourceRemote, true, destination, target, dialog.Rule, queueByProtocol: dialog.QueueByProtocol);
             }
         }
         internal async void QueueDroppedFiles(FilePanel target, string[] paths, bool move)
@@ -215,7 +215,7 @@ namespace FileCompass
                     await RunArchiveTransfer(entries.ToArray(), null, document, archivePrefix, destination, dialog.Options, dialog.Options.Rule == CopyRule.SkipAll ? NetworkCopyRule.Skip : NetworkCopyRule.Overwrite, ArchiveSettings.Load(), null, null, target);
                 } else {
                     var dialog = new NetworkCopyDialog(this, entries.Count, String.Join("; ", entries.Select(x => x.FullPath)), targetDisplay, null, remote.Profile); if (dialog.ShowDialog() != true) return;
-                    await StartNetworkCopy(entries.ToArray(), remote, false, destination, target, dialog.Rule);
+                    await StartNetworkCopy(entries.ToArray(), remote, false, destination, target, dialog.Rule, queueByProtocol: dialog.QueueByProtocol);
                 }
                 return;
             }
@@ -225,7 +225,7 @@ namespace FileCompass
         }
         internal OperationRecord QueueExternalCopy(string[] paths, CopyOptions options, ExtSource ejectDestination = null)
         {
-            var job=new CopyJob { Sources = paths, Options = options, EjectDestination = ejectDestination };EnqueueCopy(job); if (!copyRunning) RunCopyQueue();return job.Record;
+            var job=new CopyJob { Sources = paths, Options = options, EjectDestination = ejectDestination };EnqueueCopy(job); StartCopyQueues();return job.Record;
         }
         async void QueuePanelDrop(FilePanel source, FilePanel target, Entry[] entries, bool move)
         {

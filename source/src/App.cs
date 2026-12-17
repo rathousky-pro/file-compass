@@ -503,6 +503,7 @@ namespace FileCompass
             if (args.Contains("--archive-memory-test")) return ArchiveMemoryTests.Run(args[1]);
             if (args.Contains("--delete-display-test")) return DeleteDisplayTests.Run(args[1]);
             if (args.Contains("--parallel-copy-test")) return ParallelCopyTests.Run(args[1]);
+            if (args.Contains("--protocol-queue-test")) return ProtocolQueueTests.Run(args[1]);
             if (args.Contains("--theme-test")) return ToolbarThemeTests.Run(args.Length > 1 ? args[1] : Path.GetTempPath());
             if (args.Contains("--startup-test")) return StartupTests.Run(args.Length > 1 ? args[1] : Path.GetTempPath());
             if (args.Contains("--window-state-test")) return WindowStateTests.Run(args[1]);

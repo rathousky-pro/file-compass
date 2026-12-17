@@ -1,4 +1,4 @@
-﻿{
+{
   "media.addFolders": "Ordner hinzufügen…",
   "media.scanningFolders": "Ordner werden durchsucht…",
   "media.folderStructure": "Unterordner sind eingeschlossen. Die Ausgabe behält die Namen und Struktur der gewählten Ordner bei.",
@@ -3386,5 +3386,9 @@
   "cleanup.confirm": "Recycle {0} selected folders ({1} logical data)? Project source files will be retained.",
   "cleanup.rescan": "Processing finished. Refresh the preview before cleaning again.",
   "insight.details": "What the results mean",
-  "cleanup.output": "Output"
+  "cleanup.output": "Output",
+  "transfer.queueAfterFtp": "An laufende FTP-Übertragung anhängen (Warteschlange)",
+  "transfer.queueAfterSmb": "An laufende SMB-Übertragung anhängen (Warteschlange)",
+  "transfer.queueByProtocolHelp": "Übertragungen derselben Technologie werden nacheinander ausgeführt, auch bei unterschiedlichen Ordnern, Freigaben oder Servern.",
+  "transfer.waitingInProtocolQueue": "Wartend in {0}-Warteschlange: {1}"
 }
